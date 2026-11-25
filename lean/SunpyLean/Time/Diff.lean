@@ -1,5 +1,6 @@
 import SunpyLean.Common.Handler
 import SunpyLean.Time.Model
+import SunpyLean.Time.ModelRange
 
 /-! Handlers of `spdiff_time` for the string parsing part of the Time area. -/
 
@@ -66,6 +67,99 @@ def handlersParse : List (String × Handler) :=
   [("time_regex_parse", regexParseH), ("time_parse", parseH), ("time_in_format", inFormatH),
    ("time_find", findH), ("time_julian", julianH)]
 
-def handlers : List (String × Handler) := handlersParse
+/-! ## `TimeRange` handlers
+
+Arguments: `T a b` is a `Time`, `Q v unit` a `Quantity`, `D a b` a `TimeDelta`, `P days secs us` a `timedelta`;
+a range is two `Time`s. Answers list the floats as bits; a range is `t1.a t1.b t2.a t2.b`. -/
+
+def parseArg : List String → Option (Arg × List String)
+  | "T" :: a :: b :: r => do pure (.time (← parseFloat a) (← parseFloat b), r)
+  | "Q" :: v :: u :: r => do pure (.qty (← parseFloat v) (← Unit'.ofString? u), r)
+  | "D" :: a :: b :: r => do pure (.delta (← parseFloat a) (← parseFloat b), r)
+  | "P" :: d :: s :: us :: r => do pure (.pydelta (← d.toInt?) (← s.toInt?) (← us.toInt?), r)
+  | _ => none
+
+def parseTm : List String → Option (Tm × List String)
+  | "T" :: a :: b :: r => do pure (mkTime (← parseFloat a) (← parseFloat b), r)
+  | _ => none
+
+def parseRng (ws : List String) : Option (Rng × List String) := do
+  let (x, r) ← parseTm ws
+  let (y, r) ← parseTm r
+  pure (mkRangeTT x y, r)
+
+def showTm (t : Tm) : String := s!"{fshow t.a} {fshow t.b}"
+def showRng (r : Rng) : String := s!"{showTm r.t1} {showTm r.t2}"
+
+/-- `time_range_new <T x> <arg>` -/
+def rangeNewH : Handler := fun ws => Id.run do
+  let some (x, r) := parseTm ws | return badInput
+  let some (y, _) := parseArg r | return badInput
+  return s!"OK {showRng (mkRange x y)}"
+
+/-- `time_range_props <range>`: dt, center, hours, days, minutes, seconds. -/
+def rangePropsH : Handler := fun ws => Id.run do
+  let some (r, _) := parseRng ws | return badInput
+  let q := r.dt.a + r.dt.b
+  return s!"OK {showTm r.dt} {showTm r.center} {fshow (q * 24.0)} {fshow q} {fshow (q * 1440.0)} {fshow (q * 86400.0)}"
+
+/-- `time_range_split <range> <n>` -/
+def rangeSplitH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let [ns] := rest | return badInput
+  let some n := ns.toInt? | return badInput
+  if n ≤ 0 then return "ERR ValueError"
+  match r.split n.toNat with
+  | some ps => return "OK " ++ ",".intercalate (ps.map showRng)
+  | none => return badInput
+
+/-- `time_range_window <range> <cadence> <window>` -/
+def rangeWindowH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let some (c, rest) := parseArg rest | return badInput
+  let some (w, _) := parseArg rest | return badInput
+  let some cd := toDelta c | return badInput
+  let some wd := toDelta w | return badInput
+  match r.window cd wd with
+  | some ps => return "OK " ++ ",".intercalate (ps.map showRng)
+  | none => return "HANG"
+
+/-- `time_range_walk <range> <ops>` with ops a string of `n` (`next`) and `p` (`previous`) -/
+def rangeWalkH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let [ops] := rest | return badInput
+  let mut cur := r
+  for c in ops.toList do
+    cur := if c == 'n' then cur.next else cur.previous
+  return s!"OK {showRng cur}"
+
+/-- `time_range_shift <range> <dt_start> <dt_end>` -/
+def rangeShiftH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let some (a, rest) := parseArg rest | return badInput
+  let some (b, _) := parseArg rest | return badInput
+  let some ad := toDelta a | return badInput
+  let some bd := toDelta b | return badInput
+  return s!"OK {showRng (r.shift ad bd)}"
+
+/-- `time_range_contains <range> <T a b>` -/
+def rangeContainsH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let some (t, _) := parseTm rest | return badInput
+  return if r.contains t then "true" else "false"
+
+/-- `time_range_pair <range> <range>`: `intersects` (both ways), `==`, `!=` -/
+def rangePairH : Handler := fun ws => Id.run do
+  let some (r, rest) := parseRng ws | return badInput
+  let some (o, _) := parseRng rest | return badInput
+  let b (x : Bool) := if x then "1" else "0"
+  return s!"OK {b (r.intersects o)} {b (o.intersects r)} {b (r.eq o)} {b (!r.eq o)}"
+
+def handlersRange : List (String × Handler) :=
+  [("time_range_new", rangeNewH), ("time_range_props", rangePropsH), ("time_range_split", rangeSplitH),
+   ("time_range_window", rangeWindowH), ("time_range_walk", rangeWalkH), ("time_range_shift", rangeShiftH),
+   ("time_range_contains", rangeContainsH), ("time_range_pair", rangePairH)]
+
+def handlers : List (String × Handler) := handlersParse ++ handlersRange
 
 end SunpyLean.Time
