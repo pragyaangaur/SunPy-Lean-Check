@@ -1,6 +1,7 @@
 import SunpyLean.Common.Handler
 import SunpyLean.Net.Model
 import SunpyLean.Net.ModelScraper
+import SunpyLean.Net.ModelChain
 
 /-!
 # `spdiff_net` handlers
@@ -117,9 +118,67 @@ def hInit : Handler
     | _, _ => badInput
   | _ => badInput
 
+/-! ## Chaincode -/
+
+def parseDigits (s : String) : Option (List Nat) :=
+  if s == "-" then some [] else s.toList.mapM fun c => if c.isDigit then some (c.toNat - '0'.toNat) else none
+
+/-- `net_chain_<op> ox oy xdelta ydelta <digits or -> <extra>...` -/
+def chainArgs (args : List String) : Option (Float × Float × Float × Float × String × List String) :=
+  match args with
+  | ox :: oy :: xd :: yd :: code :: rest => do
+    some (← parseFloat ox, ← parseFloat oy, ← parseFloat xd, ← parseFloat yd, code, rest)
+  | _ => none
+
+def showPair (a b : Float) : String := fshow a ++ " " ++ fshow b
+
+def hChainCoords : Handler := fun args =>
+  match chainArgs args with
+  | some (ox, oy, xd, yd, code, []) =>
+    match parseDigits code with
+    | none => badInput
+    | some ds => match chainCoords ox oy xd yd ds with
+      | none => "ERR IndexError"
+      | some c => " ".intercalate (c.map (fun p => fshow p.1)) ++ " | " ++ " ".intercalate (c.map (fun p => fshow p.2))
+  | _ => badInput
+
+def hChainBBox : Handler := fun args =>
+  match chainArgs args with
+  | some (ox, oy, xd, yd, code, []) =>
+    match parseDigits code with
+    | none => badInput
+    | some ds => match chainCoords ox oy xd yd ds with
+      | none => "ERR IndexError"
+      | some c => let (a, b, d, e) := chainBBox c; " ".intercalate [fshow a, fshow b, fshow d, fshow e]
+  | _ => badInput
+
+def hChainMatchEnd : Handler := fun args =>
+  match chainArgs args with
+  | some (ox, oy, xd, yd, code, [ex, ey]) =>
+    match parseDigits code, parseFloat ex, parseFloat ey with
+    | some ds, some ex, some ey => match chainCoords ox oy xd yd ds with
+      | none => "ERR IndexError"
+      | some c => if chainMatchEnd c ex ey then "T" else "F"
+    | _, _, _ => badInput
+  | _ => badInput
+
+def hChainSub : Handler := fun args =>
+  match chainArgs args with
+  | some (ox, oy, xd, yd, code, [mode, e0, e1]) =>
+    match parseDigits code, parseFloat e0, parseFloat e1 with
+    | some ds, some a, some b => match chainCoords ox oy xd yd ds with
+      | none => "ERR IndexError"
+      | some c => match chainSubBBox c (mode == "x") a b with
+        | none => "masked"
+        | some (lo, hi) => showPair lo hi
+    | _, _, _ => badInput
+  | _ => badInput
+
 def handlers : List (String × Handler) :=
   [("net_attr_eval", hAttrEval), ("net_attr_eq", hAttrEq), ("net_attr_col", hAttrCol),
    ("net_scraper_timestep", hTimestep), ("net_scraper_floor", hFloor), ("net_scraper_range", hRange),
-   ("net_scraper_exdict", hExdict), ("net_scraper_init", hInit)]
+   ("net_scraper_exdict", hExdict), ("net_scraper_init", hInit),
+   ("net_chain_coords", hChainCoords), ("net_chain_bbox", hChainBBox), ("net_chain_matchend", hChainMatchEnd),
+   ("net_chain_sub", hChainSub)]
 
 end SunpyLean.Net
