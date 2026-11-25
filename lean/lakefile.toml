@@ -1,0 +1,50 @@
+name = "SunpyLean"
+defaultTargets = ["SunpyLean", "spdiff"]
+
+[[require]]
+name = "physlib"
+git = "https://github.com/leanprover-community/physlib"
+rev = "cbd02238fd1414edd9fa34871acc2a0fcdc20c21"
+
+[[lean_lib]]
+name = "SunpyLean"
+
+[[lean_exe]]
+name = "spdiff"
+root = "Main"
+
+[[lean_exe]]
+name = "spdiff_smoke"
+root = "exe.Smoke"
+
+[[lean_exe]]
+name = "spdiff_time"
+root = "exe.Time"
+
+[[lean_exe]]
+name = "spdiff_sun"
+root = "exe.Sun"
+
+[[lean_exe]]
+name = "spdiff_frames"
+root = "exe.Frames"
+
+[[lean_exe]]
+name = "spdiff_map"
+root = "exe.Map"
+
+[[lean_exe]]
+name = "spdiff_image"
+root = "exe.Image"
+
+[[lean_exe]]
+name = "spdiff_net"
+root = "exe.Net"
+
+[[lean_exe]]
+name = "spdiff_timeseries"
+root = "exe.TimeSeries"
+
+[[lean_exe]]
+name = "spdiff_io"
+root = "exe.IO"
