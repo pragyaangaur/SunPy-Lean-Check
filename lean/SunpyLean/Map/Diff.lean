@@ -101,9 +101,63 @@ def hRefPixel : Handler
     | _, _, _, _, _, _ => badInput
   | _ => badInput
 
+/-- The 14 optional floats `pc11 pc12 pc21 pc22 cd11 cd12 cd21 cd22 cdelt1 cdelt2 crpix1 crpix2 naxis1 naxis2`. -/
+def parseHdr14 (l : List String) : Option Hdr :=
+  match l.mapM parseOF with
+  | some [pc11, pc12, pc21, pc22, cd11, cd12, cd21, cd22, cdelt1, cdelt2, crpix1, crpix2, naxis1, naxis2] =>
+    some { pc11, pc12, pc21, pc22, cd11, cd12, cd21, cd22, cdelt1, cdelt2, crpix1, crpix2, naxis1, naxis2 }
+  | _ => none
+
+def showOF (x : Option Float) : String := match x with | none => "N" | some v => fshow v
+
+def showOut (o : Out) : String :=
+  let h := o.hdr
+  s!"{o.rows},{o.cols};" ++ ",".intercalate ([h.cdelt1, h.cdelt2, h.cd11, h.cd12, h.cd21, h.cd22, h.pc11, h.pc12,
+    h.pc21, h.pc22, h.crpix1, h.crpix2, h.naxis1, h.naxis2].map showOF)
+
+def showOutR : Except Err Out → String
+  | .ok o => showOut o
+  | .error e => e.render
+
+/-- `map_superpixel ny nx <14 header floats> dx dy ox oy`. -/
+def hSuperpixel : Handler := fun args =>
+  match args with
+  | ny :: nx :: rest =>
+    if rest.length != 18 then badInput else
+    match ny.toNat?, nx.toNat?, parseHdr14 (rest.take 14), parseFloats (rest.drop 14) with
+    | some ny, some nx, some h, some [dx, dy, ox, oy] => showOutR (superpixel h ny nx dx dy ox oy)
+    | _, _, _, _ => badInput
+  | _ => badInput
+
+/-- `map_resample ny nx <14 header floats> dx dy`. -/
+def hResample : Handler := fun args =>
+  match args with
+  | ny :: nx :: rest =>
+    if rest.length != 16 then badInput else
+    match ny.toNat?, nx.toNat?, parseHdr14 (rest.take 14), parseFloats (rest.drop 14) with
+    | some ny, some nx, some h, some [dx, dy] => showOutR (resample h ny nx dx dy)
+    | _, _, _, _ => badInput
+  | _ => badInput
+
+/-- `map_submap ny nx <14 header floats> mode bx by a b` with mode `tr`, `wh` or `other`. -/
+def hSubmap : Handler := fun args =>
+  match args with
+  | ny :: nx :: rest =>
+    if rest.length != 19 then badInput else
+    match ny.toNat?, nx.toNat?, parseHdr14 (rest.take 14), rest.drop 14 with
+    | some ny, some nx, some h, mode :: more =>
+      match parseFloats more with
+      | some [bx, by_, a, b] =>
+        let inp := if mode == "tr" then SubIn.corners a b else if mode == "wh" then SubIn.size a b else SubIn.other
+        showOutR (submap h ny nx bx by_ inp)
+      | _ => badInput
+    | _, _, _, _ => badInput
+  | _ => badInput
+
 def handlers : List (String × Handler) :=
   [("map_bresenham", hBresenham), ("map_intersected", hIntersected), ("map_pixelate", hPixelate),
    ("map_validate", hValidate), ("map_scale", hScale), ("map_rotation", hRotation),
-   ("map_refpixel", hRefPixel)]
+   ("map_refpixel", hRefPixel), ("map_superpixel", hSuperpixel), ("map_resample", hResample),
+   ("map_submap", hSubmap)]
 
 end SunpyLean.Map
