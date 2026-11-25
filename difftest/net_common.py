@@ -15,6 +15,8 @@ from sunpy.net import attrs as a
 from sunpy.net import attr as A
 from sunpy.net.hek import attrs as hek
 from sunpy.net.jsoc import attrs as jsoc
+from sunpy.net.cdaweb.attrs import Dataset
+from sunpy.net.soar import _attrs as soar
 
 BASE = datetime.datetime(2020, 1, 1)
 _pool = {}
@@ -57,6 +59,16 @@ def leaf(tok):
         o = hek.EventType(p[1])
     elif k == "H":
         o = hek.HEKAttr(p[1], p[2], _val(p[3]))
+    elif k == "O":
+        o = a.Provider(p[1])
+    elif k == "Z":
+        o = Dataset(p[1])
+    elif k == "Q":
+        o = soar.Product(p[1])
+    elif k == "C":
+        o = hek.Contains(*p[1:])
+    elif k == "R":
+        o = hek.SpatialRegion(int(p[1]), int(p[2]), int(p[3]), int(p[4]), p[5])
     else:
         raise ValueError(tok)
     _pool[tok] = o
@@ -91,6 +103,16 @@ def render(o):
         return "I." + o.value
     cn = type(o)
     sv = (lambda v: f"#{v}" if isinstance(v, int) else v)
+    if cn is a.Provider:
+        return "O." + sv(o.value)
+    if cn is Dataset:
+        return "Z." + sv(o.value)
+    if cn is soar.Product:
+        return "Q." + sv(o.value)
+    if cn is hek.Contains:
+        return "C" + ("." + ".".join(o.types) if o.types else "")
+    if cn is hek.SpatialRegion:
+        return f"R.{o.x1}.{o.y1}.{o.x2}.{o.y2}.{o.sys}"
     if cn is a.Detector:
         return "D." + sv(o.value)
     if cn is a.Level:
