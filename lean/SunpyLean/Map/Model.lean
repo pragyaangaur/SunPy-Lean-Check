@@ -1,3 +1,5 @@
+import SunpyLean.Map.Libm
+
 /-!
 # Map: the executable model
 
@@ -85,9 +87,10 @@ def rint (x : Float) : Float :=
   else if d > 0.5 then f + 1
   else if (f / 2).floor * 2 == f then f else f + 1
 
-/-- Python `x ** 2` on a Python float: `OverflowError` when a finite `x` overflows. -/
+/-- Python `x ** 2` on a Python float: libm `pow(x, 2.0)` (which is not always `x * x` on macOS, one ulp
+apart), and `OverflowError` when a finite `x` overflows (NumPy would give `inf`). -/
 def pySq (x : Float) : Except Err Float :=
-  let r := x * x
+  let r := Float.pow x 2.0
   if r.isInf && !x.isInf then .error .overflowError else .ok r
 
 /-- `np.sign` of a float (`nan` stays `nan`). -/
@@ -156,5 +159,126 @@ def pixelate (pts : List (Float × Float)) (bres : Bool) : Except Err (List (Int
           bresenham (toInt (rint a.1)) (toInt (rint a.2)) (toInt (rint b.1)) (toInt (rint b.2))
         else intersected a.1 a.2 b.1 b.2
       acc ++ (if i > 0 then this.drop 1 else this)) [])
+
+
+/-! ## Units and the metadata of a map -/
+
+/-- The units that appear in `CUNITi` values of the tests (`mapmeta.py:656`). -/
+inductive AU
+  | arcsec | arcmin | deg | rad | mas | pix | dimless | metre | km | sec | atto
+  deriving DecidableEq, Repr
+
+/-- `u.Unit(s.lower())` for the unit strings of the tests; `none` is a `ValueError`. -/
+def parseUnit (s : String) : Option AU :=
+  match s.toLower with
+  | "arcsec" | "arcsecond" => some .arcsec
+  | "arcmin" | "arcminute" => some .arcmin
+  | "deg" | "degree" => some .deg
+  | "rad" | "radian" => some .rad
+  | "mas" => some .mas
+  | "pix" | "pixel" => some .pix
+  | "" => some .dimless
+  | "m" => some .metre
+  | "km" => some .km
+  | "s" => some .sec
+  | "as" => some .atto
+  | _ => none
+
+/-- `str(unit)`. -/
+def AU.name : AU → String
+  | .arcsec => "arcsec" | .arcmin => "arcmin" | .deg => "deg" | .rad => "rad" | .mas => "mas"
+  | .pix => "pix" | .dimless => "" | .metre => "m" | .km => "km" | .sec => "s" | .atto => "as"
+
+/-- Angular units, those equivalent to `arcsec`. -/
+def AU.isAngular : AU → Bool
+  | .arcsec | .arcmin | .deg | .rad | .mas => true
+  | _ => false
+
+/-- The scale of an angular unit in radians, `unit.decompose().scale` (the bit patterns are astropy's). -/
+def AU.sc : AU → Float
+  | .arcsec => Float.ofBits 0x3ed455a5b2ff8f9d
+  | .arcmin => Float.ofBits 0x3f33104b57cf96a3
+  | .deg => Float.ofBits 0x3f91df46a2529d39
+  | .mas => Float.ofBits 0x3e34d295322c9b41
+  | _ => 1.0
+
+/-- `Quantity(v, a).to_value(b)` for angular `a` and `b`: astropy multiplies by `scale_a / scale_b`. -/
+def convTo (a b : AU) (v : Float) : Float := if a == b then v else v * (a.sc / b.sc)
+
+/-- `float(Quantity(v, a / b))` for angular `a` and `b`: astropy converts the composite unit `a/b` to
+dimensionless with the factor `scale_a * (1 / scale_b)`. When `a == b` the unit is already dimensionless. -/
+def dimless (a b : AU) (v : Float) : Float := if a == b then v else v * (a.sc * (1 / b.sc))
+
+/-- The metadata keys the map properties read. `none` means the key is absent from the `MetaDict`. -/
+structure Hdr where
+  cdelt1 : Option Float := none
+  cdelt2 : Option Float := none
+  cd11 : Option Float := none
+  cd12 : Option Float := none
+  cd21 : Option Float := none
+  cd22 : Option Float := none
+  pc11 : Option Float := none
+  pc12 : Option Float := none
+  pc21 : Option Float := none
+  pc22 : Option Float := none
+  crota2 : Option Float := none
+  crpix1 : Option Float := none
+  crpix2 : Option Float := none
+  naxis1 : Option Float := none
+  naxis2 : Option Float := none
+  /-- `spatial_units` of the map, valid angular units once the map is constructed. -/
+  u1 : AU := .arcsec
+  u2 : AU := .arcsec
+  deriving Repr
+
+def need (x : Option Float) : Except Err Float := match x with | some v => .ok v | none => .error .keyError
+
+/-- `_validate_meta` (`mapmeta.py:796`), the unit part, on the raw `CUNIT1`, `CUNIT2` strings.
+Both units are parsed first (`spatial_units`), so a bad second unit raises `ValueError` before a
+missing first one raises `MapMetaValidationError`. -/
+def validate (c1 c2 : Option String) : Except Err (AU × AU) := do
+  let p (c : Option String) : Except Err (Option AU) := match c with
+    | none => .ok none
+    | some s => match parseUnit s with | some u => .ok (some u) | none => .error .valueError
+  let a ← p c1
+  let b ← p c2
+  match a, b with
+  | some a, some b => if a.isAngular && b.isAngular then .ok (a, b) else .error .metaValidation
+  | _, _ => .error .metaValidation
+
+/-- `reference_pixel` (`mapmeta.py:621`), zero-based. `ny nx` is the data shape. -/
+def referencePixel (h : Hdr) (ny nx : Nat) : Float × Float :=
+  let n1 := h.naxis1.getD (Float.ofNat nx)
+  let n2 := h.naxis2.getD (Float.ofNat ny)
+  (h.crpix1.getD ((n1 + 1) / 2.0) - 1, h.crpix2.getD ((n2 + 1) / 2.0) - 1)
+
+/-- `scale` (`mapmeta.py:634`): the two numbers (`cdelt1`, `cdelt2`); the units are `h.u1 / pix`, `h.u2 / pix`. -/
+def scaleVals (h : Hdr) : Except Err (Float × Float) :=
+  if h.cd11.isSome && h.cdelt1.isNone && h.cdelt2.isNone then do
+    let a ← pySq (← need h.cd11)
+    let b ← pySq (← need h.cd12)
+    let c ← pySq (← need h.cd21)
+    let d ← pySq (← need h.cd22)
+    -- Python computes cdelt1 completely before it reads the keys of cdelt2
+    pure (Float.sqrt (a + b), Float.sqrt (c + d))
+  else pure (h.cdelt1.getD 1.0, h.cdelt2.getD 1.0)
+
+/-- `rotation_matrix` (`mapmeta.py:665`) as `(m00, m01, m10, m11)`. -/
+def rotationMatrix (h : Hdr) : Except Err (Float × Float × Float × Float) :=
+  if h.pc11.isSome || h.pc12.isSome || h.pc21.isSome || h.pc22.isSome then
+    .ok (h.pc11.getD 1, h.pc12.getD 0, h.pc21.getD 0, h.pc22.getD 1)
+  else if h.cd11.isSome || h.cd12.isSome || h.cd21.isSome || h.cd22.isSome then do
+    let (v1, v2) ← scaleVals h
+    -- `u.Quantity(self.scale).value` converts the second scale to the unit of the first
+    let v2 := convTo h.u2 h.u1 v2
+    let cd := fun (x : Option Float) => x.getD 0
+    .ok (cd h.cd11 / v1, cd h.cd12 / v1, cd h.cd21 / v2, cd h.cd22 / v2)
+  else do
+    -- `_rotation_matrix_from_crota`: `lam = scale[1] / scale[0]` is a Quantity of unit `u2 / u1`
+    let (v1, v2) ← scaleVals h
+    let lam := v2 / v1
+    let p := h.crota2.getD 0 * (Float.ofBits 0x3f91df46a2529d39)
+    let s := sinNI p
+    pure (cosNI p, dimless h.u2 h.u1 ((-1 * lam) * s), dimless h.u1 h.u2 ((1 / lam) * s), cosNI p)
 
 end SunpyLean.Map
