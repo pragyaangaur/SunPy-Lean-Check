@@ -9,7 +9,8 @@ collision rules, equality and the normal form that results. What is modelled and
   compares `vars()` and ignores the class), `AttrAnd.__eq__` and `AttrOr.__eq__` (set equality), the
   `EventType.__or__` merge of `net/hek/attrs.py:71-75`, and the TypeError that Python raises when `__and__`
   returns `NotImplemented` and the other side has no reflected method.
-* A leaf is one of the classes `Instrument`, `Detector`, `Level` (all `SimpleAttr`), jsoc `Segment` and `PrimeKey`,
+* A leaf is one of the classes `Instrument`, `Detector`, `Level`, `Provider`, cdaweb `Dataset` and soar `Product` (all
+  `SimpleAttr`), jsoc `Segment` and `PrimeKey`, hek `Contains` and `SpatialRegion`,
   `Time`, `Wavelength` in Angstrom with integer bounds, hek `EventType`, `AR`, `FL` and `HEKAttr`. A leaf carries a
   class tag and the payload, so `vars(self)` is the pair of a schema tag and the payload (`Leaf.key`).
 * Left out: `AttrWalker` dispatch on arbitrary Python classes (the walkers of hek, jsoc, soar and cdaweb are
@@ -24,6 +25,7 @@ namespace SunpyLean.Net
 `FL`, subclasses of `EventType`. -/
 inductive Cls
   | instrument | detector | level | segment | primekey | time | wave | evt | ar | fl | hek
+  | provider | dataset | product | contains | region
   deriving DecidableEq, Repr, Inhabited
 
 /-- A leaf attribute. `val` is the payload that `vars(self)` holds (the value, the item, `lo.hi` of a range, the
@@ -39,7 +41,9 @@ structure Leaf where
 looks at the class, so two classes with the same instance variable names and equal values are equal. -/
 def Leaf.key (l : Leaf) : String :=
   match l.cls with
-  | .instrument | .detector | .level | .segment => "V|" ++ l.val
+  | .instrument | .detector | .level | .segment | .provider | .dataset | .product => "V|" ++ l.val
+  | .contains => "C|" ++ l.val
+  | .region => "R|" ++ l.val
   | .primekey => "P|" ++ l.val
   | .time => "T|" ++ l.val
   | .wave => "W|" ++ l.val
@@ -60,6 +64,11 @@ def Leaf.render (l : Leaf) : String :=
   | .ar => "A"
   | .fl => "F"
   | .hek => "H." ++ l.name ++ "." ++ l.op ++ "." ++ l.val
+  | .provider => "O." ++ l.val
+  | .dataset => "Z." ++ l.val
+  | .product => "Q." ++ l.val
+  | .contains => "C" ++ (if l.val.isEmpty then "" else "." ++ l.val)
+  | .region => "R." ++ l.val
 
 def Cls.isEvt : Cls → Bool
   | .evt | .ar | .fl => true
@@ -80,6 +89,11 @@ def leafCollides (a b : Leaf) : Bool :=
   | .wave => b.cls == .wave
   | .evt | .ar | .fl => b.cls.isEvt
   | .hek => b.cls == .hek && a.op == b.op && a.name == b.name
+  | .provider => b.cls == .provider
+  | .dataset => b.cls == .dataset
+  | .product => b.cls == .product
+  | .contains => false
+  | .region => b.cls == .region
 
 /-- An attribute term: a leaf, `DummyAttr`, `AttrAnd` or `AttrOr`. -/
 inductive T
@@ -258,6 +272,12 @@ def parseLeaf (tok : String) : Option T :=
       let mx := if b < a then a else b
       some (.leaf { cls := .wave, val := s!"{a}.{b}.{mn}.{mx}" })
   | ["E", it] => some (.leaf { cls := .evt, val := it })
+  | ["O", v] => some (.leaf { cls := .provider, val := v })
+  | ["Z", v] => some (.leaf { cls := .dataset, val := v })
+  | ["Q", v] => some (.leaf { cls := .product, val := v.toLower })
+  | ["C"] => some (.leaf { cls := .contains, val := "" })
+  | "C" :: ts => some (.leaf { cls := .contains, val := ".".intercalate ts })
+  | "R" :: ts => if ts.length == 5 then some (.leaf { cls := .region, val := ".".intercalate ts }) else none
   | ["H", n, o, v] => some (.leaf { cls := .hek, val := v, name := n, op := o })
   | _ => none
 
