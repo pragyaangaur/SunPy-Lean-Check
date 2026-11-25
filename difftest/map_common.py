@@ -10,7 +10,7 @@ np.seterr(all="ignore")
 
 from harness import fbits, fstr, sstr  # noqa: E402,F401
 
-BASE = dict(ctype1="HPLN-TAN", ctype2="HPLT-TAN", date_obs="2020-01-01T00:00:00")
+BASE = dict(ctype1="HPLN-TAN", ctype2="HPLT-TAN", cunit1="arcsec", cunit2="arcsec", date_obs="2020-01-01T00:00:00")
 
 
 def mk(shape=(4, 6), **header):
@@ -18,7 +18,11 @@ def mk(shape=(4, 6), **header):
     from sunpy.map import GenericMap
 
     h = dict(BASE)
-    h.update(header)
+    for k, v in header.items():  # a value of None removes the key; keys match case-insensitively
+        for old in [o for o in h if o.lower() == k.lower()]:
+            del h[old]
+        if v is not None:
+            h[k] = v
     return GenericMap(np.zeros(shape), h)
 
 
