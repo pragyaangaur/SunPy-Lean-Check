@@ -281,4 +281,110 @@ def rotationMatrix (h : Hdr) : Except Err (Float × Float × Float × Float) :=
     let s := sinNI p
     pure (cosNI p, dimless h.u2 h.u1 ((-1 * lam) * s), dimless h.u1 h.u2 ((1 / lam) * s), cosNI p)
 
+
+/-! ## Index and metadata arithmetic of `superpixel`, `resample` and `submap` (mapbase.py) -/
+
+/-- The data shape and header after an operation: `(rows, cols)` and the new keys. -/
+structure Out where
+  rows : Nat
+  cols : Nat
+  hdr : Hdr
+  deriving Repr
+
+/-- The metadata update shared by `superpixel` (mapbase.py:1485-1493) and `resample` (:951-957):
+`cdelt1`, `cd1_1`, `cd2_1` are multiplied by `fx`, `cdelt2`, `cd1_2`, `cd2_2` by `fy`, and, when `pc1_1`
+is present, `pc1_2` by `fy / fx` and `pc2_1` by `fx / fy` (`KeyError` when one of them is absent). -/
+def scaleMeta (h : Hdr) (fx fy : Float) : Except Err Hdr := do
+  let mul (f : Float) (x : Option Float) := x.map (· * f)
+  let h := { h with cdelt1 := mul fx h.cdelt1, cd11 := mul fx h.cd11, cd21 := mul fx h.cd21,
+                    cdelt2 := mul fy h.cdelt2, cd12 := mul fy h.cd12, cd22 := mul fy h.cd22 }
+  if h.pc11.isSome then
+    let a ← need h.pc12
+    let b ← need h.pc21
+    pure { h with pc12 := some (a * (fy / fx)), pc21 := some (b * (fx / fy)) }
+  else pure h
+
+/-- Python `int(x)` on a float: truncation toward zero; `nan` is a `ValueError`, `inf` an `OverflowError`. -/
+def pyInt (x : Float) : Except Err Int :=
+  if x.isNaN then .error .valueError
+  else if x.isInf then .error .overflowError
+  else .ok (toInt (if x < 0 then x.ceil else x.floor))
+
+/-- `GenericMap.superpixel` (mapbase.py:1407) with pixel units, for non-negative integer dimensions and
+offsets not beyond the array. `(dx, dy)` are the dimensions, `(ox, oy)` the offset, `ny nx` the data shape. -/
+def superpixel (h : Hdr) (ny nx : Nat) (dx dy ox oy : Float) : Except Err Out := do
+  if ox < 0 || oy < 0 then throw .valueError
+  let dxi ← pyInt dx
+  let dyi ← pyInt dy
+  let oxi ← pyInt ox
+  let oyi ← pyInt oy
+  -- `reshape_image_to_4d_superpixel`: `na = floor((H - oy) / dy)` divides first by `dy`, then `dx`
+  if dyi == 0 then throw .zeroDivision
+  if dxi == 0 then throw .zeroDivision
+  let na := ((Int.ofNat ny - oyi) / dyi).toNat
+  let nb := ((Int.ofNat nx - oxi) / dxi).toNat
+  let h' ← scaleMeta h (Float.ofInt dxi) (Float.ofInt dyi)
+  let (rx, ry) := referencePixel h ny nx
+  pure ⟨na, nb, { h' with
+    crpix1 := some (((rx + 0.5 - Float.ofInt oxi) / Float.ofInt dxi) + 0.5)
+    crpix2 := some (((ry + 0.5 - Float.ofInt oyi) / Float.ofInt dyi) + 0.5)
+    naxis1 := some (Float.ofNat nb), naxis2 := some (Float.ofNat na) }⟩
+
+/-- `GenericMap.resample` (mapbase.py:897) metadata, `dx dy` positive. The new array has
+`len(np.arange(d)) = ceil d` samples along an axis, and the scale factor uses `d` itself. -/
+def resample (h : Hdr) (ny nx : Nat) (dx dy : Float) : Except Err Out := do
+  let sfx := Float.ofNat nx / dx
+  let sfy := Float.ofNat ny / dy
+  let h' ← scaleMeta h sfx sfy
+  let (rx, ry) := referencePixel h ny nx
+  let cols := (toInt dx.ceil).toNat
+  let rows := (toInt dy.ceil).toNat
+  pure ⟨rows, cols, { h' with
+    crpix1 := some ((rx + 0.5) / sfx + 0.5), crpix2 := some ((ry + 0.5) / sfy + 0.5)
+    naxis1 := some (Float.ofNat cols), naxis2 := some (Float.ofNat rows) }⟩
+
+/-- How `submap` is called with pixel quantities. -/
+inductive SubIn
+  /-- `bottom_left` and `top_right`. -/
+  | corners (tx ty : Float)
+  /-- `bottom_left`, `width` and `height`. -/
+  | size (w h : Float)
+  /-- Any other combination of arguments, a `ValueError`. -/
+  | other
+  deriving Repr
+
+/-- `min` and `max` of two floats that are not `nan`. -/
+def fmin (a b : Float) : Float := if b < a then b else a
+
+/-- See `fmin`. -/
+def fmax (a b : Float) : Float := if b > a then b else a
+
+/-- `np.clip(x, 0, hi)` for a float that is not `nan`. -/
+def clip0 (x hi : Float) : Float := if x < 0 then 0 else if x > hi then hi else x
+
+/-- `GenericMap.submap` (mapbase.py:1163) with pixel quantities. -/
+def submap (h : Hdr) (ny nx : Nat) (bx by_ : Float) (inp : SubIn) : Except Err Out := do
+  match inp with
+  | .other => throw .valueError
+  | _ => pure ()
+  let (tx, ty) := match inp with
+    | .corners a b => (a, b)
+    | .size w hh => (bx + w, by_ + hh)
+    | .other => (0, 0)
+  if bx.isNaN || by_.isNaN || tx.isNaN || ty.isNaN then throw .valueError
+  let left := Float.floor (fmin bx tx + 0.5)
+  let right := Float.ceil (fmax bx tx - 0.5) + 1
+  let bottom := Float.floor (fmin by_ ty + 0.5)
+  let top := Float.ceil (fmax by_ ty - 0.5) + 1
+  let bottom := toInt (clip0 bottom (Float.ofNat ny))
+  let top := toInt (clip0 top (Float.ofNat ny))
+  let left := toInt (clip0 left (Float.ofNat nx))
+  let right := toInt (clip0 right (Float.ofNat nx))
+  let rows := (top - bottom).toNat
+  let cols := (right - left).toNat
+  let (rx, ry) := referencePixel h ny nx
+  pure ⟨rows, cols, { h with
+    crpix1 := some (rx + 1 - Float.ofInt left), crpix2 := some (ry + 1 - Float.ofInt bottom)
+    naxis1 := some (Float.ofNat cols), naxis2 := some (Float.ofNat rows) }⟩
+
 end SunpyLean.Map
