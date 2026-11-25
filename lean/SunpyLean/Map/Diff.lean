@@ -49,7 +49,61 @@ def hPixelate : Handler
     | none => badInput
   | _ => badInput
 
+def parseOF (s : String) : Option (Option Float) := parseOpt parseFloat s
+
+def fl (x : Float) : String := fshow x
+
+/-- `map_validate cunit1 cunit2`: construct a map with these raw `CUNIT` strings (`N` for absent). -/
+def hValidate : Handler
+  | [a, b] =>
+    match parseOpt parseStr a, parseOpt parseStr b with
+    | some c1, some c2 => match validate c1 c2 with
+      | .ok _ => "OK"
+      | .error e => e.render
+    | _, _ => badInput
+  | _ => badInput
+
+/-- The 13 arguments `pc11 pc12 pc21 pc22 cd11 cd12 cd21 cd22 cdelt1 cdelt2 crota2 u1 u2`. -/
+def parseHdr13 : List String → Option (Except Err Hdr)
+  | [a, b, c, d, e, f, g, h, i, j, k, u1, u2] => do
+    let pc11 ← parseOF a; let pc12 ← parseOF b; let pc21 ← parseOF c; let pc22 ← parseOF d
+    let cd11 ← parseOF e; let cd12 ← parseOF f; let cd21 ← parseOF g; let cd22 ← parseOF h
+    let cdelt1 ← parseOF i; let cdelt2 ← parseOF j; let crota2 ← parseOF k
+    let s1 ← parseStr u1; let s2 ← parseStr u2
+    pure (match validate (some s1) (some s2) with
+      | .error e => .error e
+      | .ok (x, y) => .ok { pc11, pc12, pc21, pc22, cd11, cd12, cd21, cd22, cdelt1, cdelt2, crota2, u1 := x, u2 := y })
+  | _ => none
+
+def hScale : Handler := fun args =>
+  match parseHdr13 args with
+  | none => badInput
+  | some (.error e) => e.render
+  | some (.ok h) => match scaleVals h with
+    | .error e => e.render
+    | .ok (a, b) => s!"{fl a},{h.u1.name} / pix,{fl b},{h.u2.name} / pix"
+
+def hRotation : Handler := fun args =>
+  match parseHdr13 args with
+  | none => badInput
+  | some (.error e) => e.render
+  | some (.ok h) => match rotationMatrix h with
+    | .error e => e.render
+    | .ok (a, b, c, d) => s!"{fl a},{fl b},{fl c},{fl d}"
+
+/-- `map_refpixel crpix1 crpix2 naxis1 naxis2 ny nx`. -/
+def hRefPixel : Handler
+  | [a, b, c, d, ny, nx] =>
+    match parseOF a, parseOF b, parseOF c, parseOF d, ny.toNat?, nx.toNat? with
+    | some crpix1, some crpix2, some naxis1, some naxis2, some ny, some nx =>
+      let (x, y) := referencePixel { crpix1, crpix2, naxis1, naxis2 } ny nx
+      s!"{fl x},{fl y}"
+    | _, _, _, _, _, _ => badInput
+  | _ => badInput
+
 def handlers : List (String × Handler) :=
-  [("map_bresenham", hBresenham), ("map_intersected", hIntersected), ("map_pixelate", hPixelate)]
+  [("map_bresenham", hBresenham), ("map_intersected", hIntersected), ("map_pixelate", hPixelate),
+   ("map_validate", hValidate), ("map_scale", hScale), ("map_rotation", hRotation),
+   ("map_refpixel", hRefPixel)]
 
 end SunpyLean.Map
