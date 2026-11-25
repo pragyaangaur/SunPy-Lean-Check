@@ -19,7 +19,7 @@ STRVALS = ["a", "b", "c"]
 
 
 def rand_leaf(rng):
-    k = rng.choices("IDLSPTWEAFH_", weights=[10, 8, 8, 4, 3, 6, 5, 4, 2, 2, 6, 3])[0]
+    k = rng.choices("IDLSPTWEAFH_OZQCR", weights=[10, 8, 8, 4, 3, 6, 5, 4, 2, 2, 6, 3, 2, 2, 2, 3, 2])[0]
     if k == "I":
         return "I." + rng.choice(STRVALS)
     if k in "DLS":
@@ -33,6 +33,16 @@ def rand_leaf(rng):
         return f"W.{rng.randint(1, 3)}.{rng.randint(1, 3)}"
     if k == "E":
         return "E." + rng.choice(["ar", "fl"])
+    if k == "O":
+        return "O." + rng.choice(STRVALS)
+    if k == "Z":
+        return "Z." + rng.choice(STRVALS)
+    if k == "Q":
+        return "Q." + rng.choice(STRVALS)
+    if k == "C":
+        return "C" + "".join("." + rng.choice(["ar", "fl", "ce"]) for _ in range(rng.randint(0, 2)))
+    if k == "R":
+        return f"R.{rng.randint(0, 1)}.0.{rng.randint(1, 2)}.5.{rng.choice(['hpc', 'hgs'])}"
     if k in "AF_":
         return "_" if k == "_" else k
     return "H." + rng.choice(["n1", "n2"]) + "." + rng.choice(["<", ">"]) + "." + rng.choice(VALS)
