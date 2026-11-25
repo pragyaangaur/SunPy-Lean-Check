@@ -2,6 +2,7 @@ import SunpyLean.Common.Handler
 import SunpyLean.Net.Model
 import SunpyLean.Net.ModelScraper
 import SunpyLean.Net.ModelChain
+import SunpyLean.Net.ModelWalk
 
 /-!
 # `spdiff_net` handlers
@@ -174,11 +175,27 @@ def hChainSub : Handler := fun args =>
     | _, _, _ => badInput
   | _ => badInput
 
+/-! ## Walkers -/
+
+/-- `net_walk_<client> <expr>`: build the attribute with the operators, then run the client's walker. -/
+def walkHandler (w : T → Except WErr V) : Handler := fun args =>
+  match parseE args with
+  | some (e, []) =>
+    match e.eval with
+    | .ok t => match w t with
+      | .ok v => v.render
+      | .error er => "ERR " ++ er.tag
+    | _ => "ERR TypeError"
+  | _ => badInput
+
 def handlers : List (String × Handler) :=
   [("net_attr_eval", hAttrEval), ("net_attr_eq", hAttrEq), ("net_attr_col", hAttrCol),
    ("net_scraper_timestep", hTimestep), ("net_scraper_floor", hFloor), ("net_scraper_range", hRange),
    ("net_scraper_exdict", hExdict), ("net_scraper_init", hInit),
    ("net_chain_coords", hChainCoords), ("net_chain_bbox", hChainBBox), ("net_chain_matchend", hChainMatchEnd),
-   ("net_chain_sub", hChainSub)]
+   ("net_chain_sub", hChainSub),
+   ("net_walk_hek", walkHandler hekWalk), ("net_walk_soar", walkHandler soarCreate),
+   ("net_walk_cdaweb", walkHandler cdaCreate), ("net_walk_jsoc", walkHandler (fun t => (jsocCreate t).map .l)),
+   ("net_walk_vso", walkHandler (fun t => (vsoCreate t).map .l))]
 
 end SunpyLean.Net
