@@ -291,17 +291,30 @@ def nextDay (t : DT) : DT :=
   let (y, m, d) := civilFromDays (daysFromCivil t.y t.mo t.d + 1)
   { t with y := y, mo := m, d := d }
 
-/-- `Time(isot string)` after `_strptime`, then the optional extra day (`time.py:230-234`). -/
+/-- `t + 86400 s` for a UTC calendar time from 1972 on: a leap-second day is 86401 s long, so a time on a
+leap-second day more than a second into the day lands one second earlier on the next day. -/
+def addSiDay (t : DT) : DT :=
+  if isLeapDate t.y t.mo t.d then
+    let e := ((t.h * 60 + t.mi) * 60 + t.s) * 1000000 + t.us
+    if e + 86400000000 < 86401000000 then
+      let r := e + 86400000000 - 86400000000
+      { t with h := 23, mi := 59, s := 60 + r / 1000000, us := r % 1000000 }
+    else
+      let r := e - 1000000
+      let n := nextDay t
+      { n with h := r / 3600000000, mi := r / 60000000 % 60, s := r / 1000000 % 60, us := r % 1000000 }
+  else nextDay t
+
+/-- `Time(isot string)` after `_strptime`, then the optional extra day (`time.py:230-234`). The extra day is
+`TimeDelta(1 day)`, 86400 SI seconds, added to the parsed time, which is not midnight when the digits of an
+unseparated format regroup after the hour was rewritten to `00`. -/
 def finishTime (t : DT) (tai addDay : Bool) : TimeOut :=
   if t.s ≥ 60 then
     if !tai && !addDay && t.h == 23 && t.mi == 59 && t.s == 60 && isLeapDate t.y t.mo t.d then .ok t false
     else .unmodelled
+  else if !tai && t.y < 1972 && (addDay || t.y ≥ 1960) then .unmodelled
   else if addDay then
-    -- `t += TimeDelta(1 day)` adds 86400 SI seconds, so a UTC midnight on a leap day lands on 23:59:60
-    if tai then .ok (nextDay t) true
-    else if t.y < 1972 then .unmodelled
-    else if isLeapDate t.y t.mo t.d then .ok { t with h := 23, mi := 59, s := 60 } false
-    else .ok (nextDay t) false
+    if tai then .ok (nextDay t) true else .ok (addSiDay t) false
   else .ok t tai
 
 /-- `convert_time_str` for a single string. `none` is the astropy fallback. -/
