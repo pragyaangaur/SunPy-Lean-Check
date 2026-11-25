@@ -1,5 +1,6 @@
 import SunpyLean.Common.Handler
 import SunpyLean.Net.Model
+import SunpyLean.Net.ModelScraper
 
 /-!
 # `spdiff_net` handlers
@@ -41,7 +42,84 @@ def hAttrCol : Handler := fun args =>
   | some _ => "ERR TypeError"
   | none => badInput
 
+/-! ## Scraper -/
+
+def renderDT (t : DT) : String :=
+  s!"{pad t.y 4}-{pad t.mo 2}-{pad t.d 2}T{pad t.h 2}:{pad t.mi 2}:{pad t.s 2}.{pad t.us 6}"
+
+def renderErr (e : Err) : String := "ERR " ++ e.tag
+
+def stepOf : String → Option Step
+  | "s" => some .sec | "m" => some .min | "h" => some .hour | "d" => some .day
+  | "mo" => some .mon | "y" => some .year | _ => none
+
+def stepTag : Option Step → String
+  | none => "none" | some .sec => "s" | some .min => "m" | some .hour => "h" | some .day => "d"
+  | some .mon => "mo" | some .year => "y"
+
+/-- `net_scraper_timestep <str>` -/
+def hTimestep : Handler
+  | [p] => match parseStr p with
+    | some s => stepTag (extractTimestep s)
+    | none => badInput
+  | _ => badInput
+
+def parseDT (l : List String) : Option DT := do
+  match l with
+  | [a, b, c, d, e, f] =>
+    let y ← a.toInt?; let mo ← b.toInt?; let dd ← c.toInt?; let h ← d.toInt?; let mi ← e.toInt?; let s ← f.toInt?
+    some { y, mo, d := dd, h, mi, s, us := 0 }
+  | _ => none
+
+/-- `net_scraper_floor y mo d H M S step` -/
+def hFloor : Handler := fun args =>
+  match args with
+  | [a, b, c, d, e, f, st] =>
+    match parseDT [a, b, c, d, e, f], stepOf st with
+    | some t, some st => renderDT (dateFloor t st)
+    | _, _ => badInput
+  | _ => badInput
+
+/-- `net_scraper_range <datetime_pattern> y mo d H M S y mo d H M S` -/
+def hRange : Handler := fun args =>
+  match args with
+  | [p, a1, a2, a3, a4, a5, a6, b1, b2, b3, b4, b5, b6] =>
+    match parseStr p, parseDT [a1, a2, a3, a4, a5, a6], parseDT [b1, b2, b3, b4, b5, b6] with
+    | some pat, some s, some e =>
+      match scraperRange pat s e with
+      | .ok ds => "OK " ++ "|".intercalate ds
+      | .error er => renderErr er
+    | _, _, _ => badInput
+  | _ => badInput
+
+def parseEx (s : String) : Option (List (String × Int)) :=
+  if s == "-" then some [] else
+    (s.splitOn ",").mapM fun kv =>
+      match kv.splitOn "=" with
+      | [k, v] => v.toInt?.map (fun n => (k, n))
+      | _ => none
+
+/-- `net_scraper_exdict k=v,k=v,...` (or `-`) -/
+def hExdict : Handler
+  | [s] => match parseEx s with
+    | some ex => match exdictRange ex with
+      | .ok (a, b) => renderDT a ++ " " ++ renderDT b
+      | .error e => renderErr e
+    | none => badInput
+  | _ => badInput
+
+/-- `net_scraper_init <format> <instrument or N>` -/
+def hInit : Handler
+  | [f, i] => match parseStr f, parseOpt parseStr i with
+    | some fmt, some ins => match scraperInit fmt ins with
+      | .ok (p, d) => showStr p ++ " " ++ showStr d
+      | .error e => renderErr e
+    | _, _ => badInput
+  | _ => badInput
+
 def handlers : List (String × Handler) :=
-  [("net_attr_eval", hAttrEval), ("net_attr_eq", hAttrEq), ("net_attr_col", hAttrCol)]
+  [("net_attr_eval", hAttrEval), ("net_attr_eq", hAttrEq), ("net_attr_col", hAttrCol),
+   ("net_scraper_timestep", hTimestep), ("net_scraper_floor", hFloor), ("net_scraper_range", hRange),
+   ("net_scraper_exdict", hExdict), ("net_scraper_init", hInit)]
 
 end SunpyLean.Net
