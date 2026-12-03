@@ -1,0 +1,11 @@
+id: sun-eclipse-noise-at-first-contact
+title: eclipse_amount is rounding noise of about 0.001 percent near first contact and is not monotone there
+area: Sun
+kind: precision
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/coordinates/sun.py:780-809 (the spherical cap intersection of eclipse_amount)
+property: none (Python reproducer; the formula is in SunpyLean.Sun.eclipseFraction)
+summary: >
+  The overlap area comes from three arccos terms whose arguments are close to 1 near contact, so their sum cancels and keeps only about sqrt(eps) of accuracy. With the Moon moved along the Sun-observer line, the amount is 0.00047 percent at 1e-7 degrees inside first contact, 0.0029 percent at 1e-9 degrees, and 0.0014 percent on the last double before the code's zero branch, where the true overlap is far below 1e-10 percent. The result jumps from that value to exactly 0. Contact times found by root finding on eclipse_amount can be off by the time the Moon needs for those angles. Internal contacts (second and third) behave well. A stable form uses the lens area as a function of the penetration depth near d = s + m.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
