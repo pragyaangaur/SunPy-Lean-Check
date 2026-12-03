@@ -1,0 +1,11 @@
+id: time-parse-2400-leap-second
+title: parse_time reads 24:00 at the end of a leap-second day as 23:59:60 of that day
+area: Time
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/time/time.py:113-140 and 255-258 (_regex_parse_time and the add_one_day branch of convert_time_str)
+property: SunpyLean.Time.parse_2400_next_midnight
+summary: >
+  A time of 24:00:00 is rewritten to 00:00:00 and then _ONE_DAY_TIMEDELTA, TimeDelta(1 * u.day), is added. That is 86400 SI seconds, so on a day with a leap second the result is 23:59:60 of the same day. parse_time('2016-12-31 24:00:00'), parse_time('2015-06-30T24:00:00') and parse_time('2016/12/31 24:00') all give 23:59:60 instead of 00:00:00 of the next day, one second early. On ordinary days the result is correct (property parse_2400_plain_day).
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
