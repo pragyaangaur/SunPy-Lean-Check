@@ -1,0 +1,11 @@
+id: sun-diffrot-negative-wraps
+title: differential_rotation returns a wrapped Longitude, so negative or long durations do not give the change in longitude
+area: Sun
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/sun/models.py:205
+property: none (wrapDeg uses libm fmod through extern, which native_decide cannot run; shown by the Python reproducer and the difftest)
+summary: >
+  The docstring says the function returns the change in longitude, but the value is wrapped by Longitude into [0, 360). One day backwards at the equator gives 345.7 degrees instead of -14.3, and 30 days gives 69.8 degrees instead of 429.8. The callers in sunpy add the result to a longitude, where the wrap is harmless, but a user who reads it as a rotation amount or divides it by the duration gets a wrong rate. A fix is to return an Angle (or a Quantity in degrees) and leave the wrap to the caller.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
