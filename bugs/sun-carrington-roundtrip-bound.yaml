@@ -1,0 +1,11 @@
+id: sun-carrington-roundtrip-bound
+title: The documented round trip error of carrington_rotation_time (< 0.11 s) is exceeded
+area: Sun
+kind: documentation
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/coordinates/sun.py:108-109 (docstring of carrington_rotation_time)
+property: none (needs L0, an astropy transformation; Python reproducer)
+summary: >
+  The docstring promises a round trip from carrington_rotation_time to carrington_rotation_number with absolute errors below 0.11 seconds. Over 12,000 rotation numbers from 1 to 4000 (random, integers, and integers minus 1e-6), 54 exceed it, all for early rotations. The worst are 0.1193 s at rotation 8.6675, 0.1190 s at 22 and 0.1183 s at 62 (errors in rotations times the mean synodic period). The two refine steps converge linearly, so a third step or the bound 0.12 s fixes it.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
