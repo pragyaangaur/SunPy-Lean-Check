@@ -1,0 +1,11 @@
+id: map-scale-partial-cdelt
+title: With a CD matrix and only one CDELT key, Map.scale and Map.rotation_matrix disagree with Map.wcs
+area: Map
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/map/mixins/mapmeta.py:634-654 (scale) and 684-698 (rotation_matrix)
+property: SunpyLean.Map.scale_matches_cd, SunpyLean.Map.rotation_matrix_unit_rows
+summary: >
+  scale derives CDELT from the rows of the CD matrix only when both cdelt1 and cdelt2 are absent. If a header has the CD matrix and only one CDELT key, the other scale falls back to 1. For CD = diag(0.6, 0.6) arcsec with cdelt1 = 0.6, Map.scale is (0.6, 1.0) arcsec/pix and rotation_matrix is [[1, 0], [0, 0.6]], while Map.wcs (which ignores CDELT next to CD, as the FITS standard says) has a pixel scale of 0.6 in both axes. Everything that uses scale or rotation_matrix (rotate, superpixel metadata, plotting) then works with the wrong values. A fix is to use the CD branch whenever CD keys are present, as the FITS standard and WCSLIB do.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
