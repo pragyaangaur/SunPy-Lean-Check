@@ -1,0 +1,11 @@
+id: map-superpixel-diagonal-pc-keyerror
+title: superpixel and resample raise KeyError on a header with PC1_1 and PC2_2 but no off-diagonal PC keys
+area: Map
+kind: crash
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/map/mapbase.py:952-955 (resample) and 1494-1497 (superpixel)
+property: SunpyLean.Map.superpixel_total_on_diag_pc, SunpyLean.Map.resample_total_on_diag_pc
+summary: >
+  Both methods check only 'pc1_1' in self.meta and then do new_meta['pc1_2'] *= ... and new_meta['pc2_1'] *= .... FITS lets absent PCi_j keys default to 0 (identity off the diagonal), and rotation_matrix itself uses meta.get('PC1_2', 0), so a header with just PC1_1 and PC2_2 is valid and the map builds. superpixel([2, 2] * u.pix) and resample([5, 5] * u.pix) on it raise KeyError 'pc1_2'. A fix is to scale the keys only when they are present, as is already done for the CD keys.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
