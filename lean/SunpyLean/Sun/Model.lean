@@ -39,6 +39,16 @@ namespace SunpyLean.Sun
 
 @[extern "fmod"] opaque cfmod : Float → Float → Float
 @[extern "rint"] opaque crint : Float → Float
+@[extern "nextafter"] opaque cnextafter : Float → Float → Float
+
+/-- Identity on every float, but opaque to the C compiler. The compiler merges `sin x` and `cos x` of one value into
+Apple's `__sincos_stret`, which sometimes differs in the last bit from separate `sin` and `cos` calls
+(which are what Python's `math` and NumPy use). `cosB x` passes `x` through `nextafter x x` so that the two
+calls are not merged. -/
+def nb (x : Float) : Float := cnextafter x x
+
+/-- `Float.cos`, not mergeable with a `Float.sin` of the same argument. -/
+def cosB (x : Float) : Float := Float.cos (nb x)
 
 /-! ## astropy conversion factors, as the exact doubles astropy computes -/
 
@@ -134,10 +144,10 @@ def RotModel.ofString? : String → Option RotModel
 (the in-place subtraction of `0.9856 deg/day * duration`). The 32 numbers were read from astropy
 (`((1*rate)*(1*dur)).to_value(u.deg)`) and are the only astropy output this part of the model takes as data. -/
 def rotScale : RotModel → DurUnit → Float × Float
-  | .howard, .s | .snodgrass, .s => (5.729577951308232e-05, 0.19909681837564944)
-  | .howard, .min | .snodgrass, .min => (0.003437746770784939, 0.19909681837564944)
-  | .howard, .h | .snodgrass, .h => (0.20626480624709637, 0.19909681837564946)
-  | .howard, .d | .snodgrass, .d => (4.950355349930312, 0.19909681837564946)
+  | .howard, .s | .snodgrass, .s => (5.729577951308232e-05, 0.20200570046230665)
+  | .howard, .min | .snodgrass, .min => (0.003437746770784939, 0.20200570046230665)
+  | .howard, .h | .snodgrass, .h => (0.20626480624709637, 0.20200570046230668)
+  | .howard, .d | .snodgrass, .d => (4.950355349930312, 0.20200570046230668)
   | .allen, .s | .rigid, .s => (1.1574074074074073e-05, 1.0)
   | .allen, .min | .rigid, .min => (0.0006944444444444444, 1.0)
   | .allen, .h | .rigid, .h => (0.041666666666666664, 1.0)
@@ -194,8 +204,13 @@ def angularRadius (r : Float) (ru : LenUnit) (d : Float) (du : LenUnit) : Float 
 /-- erfa `obl06` (IAU 2006 mean obliquity, a polynomial in Julian centuries), in radians. -/
 def obl06 (d1 d2 : Float) : Float :=
   let t := ((d1 - 2451545.0) + d2) / 36525.0
-  (84381.406 + (-46.836769 + (-0.0001831 + (0.00200340 + (-0.000000576 + (-0.0000000434) * t) * t) * t) * t) * t)
-    * arcsec2rad
+  -- erfa is compiled with fused multiply-add: every `a + b * t` of the Horner chain is one `fma`
+  let p5 := Float.fma (-0.0000000434) t (-0.000000576)
+  let p4 := Float.fma p5 t 0.00200340
+  let p3 := Float.fma p4 t (-0.0001831)
+  let p2 := Float.fma p3 t (-46.836769)
+  let p1 := Float.fma p2 t 84381.406
+  p1 * arcsec2rad
 
 /-- `sun.py:285-298` `mean_obliquity_of_ecliptic`, in arcsec. -/
 def meanObliquity (d1 d2 : Float) : Float := obl06 d1 d2 * rad2arcsec
@@ -211,8 +226,8 @@ def rightAscension (oblArcsec lonDeg latDeg : Float) : Float :=
   let obl := oblArcsec * arcsec2rad
   let lon := lonDeg * deg2rad
   let lat := latDeg * deg2rad
-  let y := Float.sin lon * Float.cos obl - Float.tan lat * Float.sin obl
-  let x := Float.cos lon
+  let y := Float.sin lon * cosB obl - Float.tan lat * Float.sin obl
+  let x := cosB lon
   wrapAt (Float.atan2 y x * rad2ha) a360ha a360ha
 
 /-- `sun.py:353-361` / `399-407`: `Latitude(np.arcsin(...), u.deg)`; astropy raises `ValueError` outside ±90 degrees. -/
@@ -220,7 +235,7 @@ def declination (oblArcsec lonDeg latDeg : Float) : Except Err Float :=
   let obl := oblArcsec * arcsec2rad
   let lon := lonDeg * deg2rad
   let lat := latDeg * deg2rad
-  let r := Float.asin (Float.sin lat * Float.cos obl + Float.cos lat * Float.sin obl * Float.sin lon)
+  let r := Float.asin (Float.sin lat * cosB obl + cosB lat * Float.sin obl * Float.sin lon)
   let dg := r * rad2deg
   if dg < -90.0 || dg > 90.0 then .error .valueError else .ok dg
 
@@ -313,9 +328,9 @@ def carringtonTime (crot : Float) (lon : Option Float) (stub : Stub) : Except Er
 
 /-- erfa `s2p` of heliographic spherical `(lon, lat, r)` stored in degrees (`lon` already wrapped): the Cartesian triple. -/
 def sph2cart (lon lat r : Float) : Float × Float × Float :=
-  let cl := Float.cos (lon * deg2rad)
+  let cl := cosB (lon * deg2rad)
   let sl := Float.sin (lon * deg2rad)
-  let cp := Float.cos (lat * deg2rad)
+  let cp := cosB (lat * deg2rad)
   let sp := Float.sin (lat * deg2rad)
   (r * (cl * cp), r * (sl * cp), r * sp)
 
@@ -334,11 +349,11 @@ def eclipseFraction (olon olat orad mlon mlat mrad : Float) (rMoon : Float) : Fl
   let s := Float.asin ((rSun / orad) * kmToOne)
   let m := Float.asin ((rMoon / dist) * kmToOne)
   let d := Float.acos (dot3 vs vm / (orad * dist))
-  let cs := Float.cos s
+  let cs := cosB s
   let ss := Float.sin s
-  let cm := Float.cos m
+  let cm := cosB m
   let sm := Float.sin m
-  let cd := Float.cos d
+  let cd := cosB d
   let sd := Float.sin d
   let areaS := 2.0 * pi * (1.0 - cs)
   let areaM := 2.0 * pi * (1.0 - cm)
