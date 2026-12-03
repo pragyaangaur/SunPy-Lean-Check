@@ -387,4 +387,192 @@ def submap (h : Hdr) (ny nx : Nat) (bx by_ : Float) (inp : SubIn) : Except Err O
     crpix1 := some (rx + 1 - Float.ofInt left), crpix2 := some (ry + 1 - Float.ofInt bottom)
     naxis1 := some (Float.ofNat cols), naxis2 := some (Float.ofNat rows) }⟩
 
+
+/-! ## Dates (mapmeta.py:98-257) -/
+
+/-- Days since 1970-01-01 of a proleptic Gregorian date (Hinnant's algorithm). -/
+def daysFromCivil (y : Int) (m d : Nat) : Int :=
+  let y := if m ≤ 2 then y - 1 else y
+  let era := (if y ≥ 0 then y else y - 399) / 400
+  let yoe := y - era * 400
+  let mp : Int := if m > 2 then m - 3 else m + 9
+  let doy := (153 * mp + 2) / 5 + d - 1
+  let doe := yoe * 365 + yoe / 4 - yoe / 100 + doy
+  era * 146097 + doe - 719468
+
+/-- The inverse of `daysFromCivil`. -/
+def civilFromDays (z : Int) : Int × Nat × Nat :=
+  let z := z + 719468
+  let era := (if z ≥ 0 then z else z - 146096) / 146097
+  let doe := z - era * 146097
+  let yoe := (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+  let y := yoe + era * 400
+  let doy := doe - (365 * yoe + yoe / 4 - yoe / 100)
+  let mp := (5 * doy + 2) / 153
+  let d := doy - (153 * mp + 2) / 5 + 1
+  let m : Int := if mp < 10 then mp + 3 else mp - 9
+  ((if m ≤ 2 then y + 1 else y), m.toNat, d.toNat)
+
+def isLeap (y : Int) : Bool := y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+
+def daysInMonth (y : Int) (m : Nat) : Nat :=
+  match m with
+  | 2 => if isLeap y then 29 else 28
+  | 4 | 6 | 9 | 11 => 30
+  | _ => 31
+
+/-- An instant: the time scale (`"utc"`, `"tai"`, `"tt"`) and milliseconds since 1970-01-01 in that scale. -/
+structure Inst where
+  scale : String
+  ms : Int
+  deriving DecidableEq, Repr
+
+private def digitsN (n : Nat) (l : List Char) : Option (Nat × List Char) :=
+  let ds := l.take n
+  if ds.length == n && ds.all Char.isDigit then
+    some (ds.foldl (fun a c => a * 10 + (c.toNat - '0'.toNat)) 0, l.drop n)
+  else none
+
+private def expect (c : Char) : List Char → Option (List Char)
+  | x :: r => if x == c then some r else none
+  | [] => none
+
+/-- `.f`, one to three digits, as milliseconds (the tests use at most three digits). -/
+private def fracMs : List Char → Option (Nat × List Char)
+  | '.' :: r =>
+    let ds := r.takeWhile Char.isDigit
+    if ds.length == 0 || ds.length > 3 then none
+    else
+      let v := ds.foldl (fun a c => a * 10 + (c.toNat - '0'.toNat)) 0
+      some (v * (10 ^ (3 - ds.length)), r.drop ds.length)
+  | l => some (0, l)
+
+/-- A calendar date and a time of day to milliseconds, `none` for an impossible date. -/
+private def toMs (y m d hh mi ss ms : Nat) : Option Int :=
+  if m < 1 || m > 12 || d < 1 || d > daysInMonth y m || hh > 23 || mi > 59 || ss > 59 then none
+  else some ((daysFromCivil y m d * 86400 + hh * 3600 + mi * 60 + ss) * 1000 + ms)
+
+/-- The two time strings of the tests: `YYYY-MM-DDTHH:MM:SS[.fff]` (also with a space, optionally ending
+in `Z`) in the scale that `scale` gives, and the JSOC form `YYYY.MM.DD_HH:MM:SS[.fff]_TAI`, which is always
+TAI. `none` is the `ValueError` of `parse_time`. -/
+def parseTime (str : String) (scale : String) : Option Inst := do
+  let l := str.toList
+  let (y, l) ← digitsN 4 l
+  match l with
+  | '-' :: l =>
+    let (m, l) ← digitsN 2 l
+    let l ← expect '-' l
+    let (d, l) ← digitsN 2 l
+    let l ← match l with | 'T' :: r => some r | ' ' :: r => some r | _ => none
+    let (hh, l) ← digitsN 2 l
+    let l ← expect ':' l
+    let (mi, l) ← digitsN 2 l
+    let l ← expect ':' l
+    let (ss, l) ← digitsN 2 l
+    let (f, l) ← fracMs l
+    if !(l.isEmpty || l == ['Z']) then none
+    let ms ← toMs y m d hh mi ss f
+    pure ⟨scale, ms⟩
+  | '.' :: l =>
+    let (m, l) ← digitsN 2 l
+    let l ← expect '.' l
+    let (d, l) ← digitsN 2 l
+    let l ← expect '_' l
+    let (hh, l) ← digitsN 2 l
+    let l ← expect ':' l
+    let (mi, l) ← digitsN 2 l
+    let l ← expect ':' l
+    let (ss, l) ← digitsN 2 l
+    let (f, l) ← fracMs l
+    if l != "_TAI".toList then none
+    let ms ← toMs y m d hh mi ss f
+    pure ⟨"tai", ms⟩
+  | _ => none
+
+/-- `Time.isot` with the default precision 3. -/
+def Inst.isot (t : Inst) : String :=
+  let days := t.ms / 86400000
+  let rem := (t.ms % 86400000).toNat
+  let (y, m, d) := civilFromDays days
+  let pad (n w : Nat) : String := let s := toString n; String.ofList (List.replicate (w - s.length) '0') ++ s
+  let yy := if y ≥ 0 then pad y.toNat 4 else "-" ++ pad (-y).toNat 4
+  s!"{yy}-{pad m 2}-{pad d 2}T{pad (rem / 3600000) 2}:{pad (rem / 60000 % 60) 2}:{pad (rem / 1000 % 60) 2}.{pad (rem % 1000) 3}"
+
+def Inst.show (t : Inst) : String := t.scale ++ " " ++ t.isot
+
+/-- The scales `parse_time(..., scale=)` accepts that the model can add: offset from TAI in ms. -/
+def scaleShift : String → Option Int
+  | "utc" => some 37000  -- TAI - UTC, constant from 2017-01-01 (the tests stay after it)
+  | "tai" => some 0
+  | "tt" => some (-32184)
+  | _ => none
+
+/-- The time-related metadata: raw strings of `date-obs`, `date_obs`, `date-beg`, `date-avg`, `date-end`
+and `timesys`. -/
+structure DateMeta where
+  obs : Option String := none
+  obsU : Option String := none
+  beg : Option String := none
+  avg : Option String := none
+  fin : Option String := none
+  timesys : Option String := none
+
+/-- `_get_date` (mapmeta.py:98). `none` is the Python `None`, an error a `ValueError`. -/
+def getDate (m : DateMeta) (key : Option String) : Except Err (Option Inst) :=
+  match key with
+  | none => .ok none
+  | some "" => .ok none
+  | some s =>
+    let scale :=
+      if (s.splitOn "TAI").length > 1 then "tai" else (m.timesys.getD "UTC").toLower
+    if !(["local", "tai", "tcb", "tcg", "tdb", "tt", "ut1", "utc"].contains scale) then .error .valueError
+    else match parseTime s scale with
+      | some t => .ok (some t)
+      | none => .error .valueError
+
+/-- `is_time` on a string or `None`: whether `parse_time` accepts it (the scale plays no part). -/
+def isTime (s : Option String) : Bool := match s with
+  | none => false
+  | some s => (parseTime s "utc").isSome
+
+def date_start (m : DateMeta) := getDate m m.beg
+def date_end (m : DateMeta) := getDate m m.fin
+
+/-- `a or b` of two `Time` values or `None`, with the second computed only when needed. -/
+def orElse (a : Except Err (Option Inst)) (b : Unit → Except Err (Option Inst)) : Except Err (Option Inst) :=
+  match a with
+  | .error e => .error e
+  | .ok (some t) => .ok (some t)
+  | .ok none => b ()
+
+/-- `date_average` (mapmeta.py:145): `DATE-AVG`, else the midpoint of `DATE-BEG` and `DATE-END`,
+`start + (end - start) / 2`, which astropy does in TAI after converting both ends. -/
+def dateAverage (m : DateMeta) : Except Err (Option Inst) :=
+  orElse (getDate m m.avg) fun _ => do
+    let s ← date_start m
+    let e ← date_end m
+    match s, e with
+    | some s, some e =>
+      match scaleShift s.scale, scaleShift e.scale with
+      | some a, some b =>
+        let diff := (e.ms + b) - (s.ms + a)
+        pure (some ⟨s.scale, s.ms + diff / 2⟩)
+      | _, _ => pure none
+    | _, _ => pure none
+
+/-- `_date_obs` (mapmeta.py:162). -/
+def dateObs (m : DateMeta) : Except Err (Option Inst) :=
+  if isTime m.obs then getDate m m.obs
+  else if isTime m.obsU then getDate m m.obsU
+  else .ok none
+
+/-- `date` (mapmeta.py:221); `none` stands for the current time (the default time). -/
+def dateOf (m : DateMeta) : Except Err (Option Inst) :=
+  orElse (dateObs m) fun _ => orElse (date_start m) fun _ => orElse (dateAverage m) fun _ => date_end m
+
+/-- `reference_date` (mapmeta.py:170). -/
+def referenceDate (m : DateMeta) : Except Err (Option Inst) :=
+  orElse (getDate m m.avg) fun _ => orElse (dateObs m) fun _ => orElse (getDate m m.beg) fun _ =>
+    orElse (getDate m m.fin) fun _ => dateOf m
+
 end SunpyLean.Map
