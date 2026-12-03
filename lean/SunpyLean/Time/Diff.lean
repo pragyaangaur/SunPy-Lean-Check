@@ -1,6 +1,7 @@
 import SunpyLean.Common.Handler
 import SunpyLean.Time.Model
 import SunpyLean.Time.ModelRange
+import SunpyLean.Time.ModelDates
 
 /-! Handlers of `spdiff_time` for the string parsing part of the Time area. -/
 
@@ -160,6 +161,22 @@ def handlersRange : List (String × Handler) :=
    ("time_range_window", rangeWindowH), ("time_range_walk", rangeWalkH), ("time_range_shift", rangeShiftH),
    ("time_range_contains", rangeContainsH), ("time_range_pair", rangePairH)]
 
-def handlers : List (String × Handler) := handlersParse ++ handlersRange
+/-- `time_get_dates <string> <string>`: `get_dates` of `TimeRange(a, b)` for two UTC strings from 1972 on. -/
+def getDatesH : Handler
+  | [a, b] => match parseStr a, parseStr b with
+    | some x, some y =>
+      match parseTimeStr x.toList, parseTimeStr y.toList with
+      | some (.ok p false), some (.ok q false) =>
+        if p.y < 1972 || q.y < 1972 then "UNMODELLED"
+        else match getDates p q with
+          | none => "ERR ValueError"
+          | some ds => "OK " ++ ",".intercalate (ds.map isot)
+      | _, _ => "UNMODELLED"
+    | _, _ => badInput
+  | _ => badInput
+
+def handlersDates : List (String × Handler) := [("time_get_dates", getDatesH)]
+
+def handlers : List (String × Handler) := handlersParse ++ handlersRange ++ handlersDates
 
 end SunpyLean.Time
