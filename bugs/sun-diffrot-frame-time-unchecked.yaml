@@ -1,0 +1,11 @@
+id: sun-diffrot-frame-time-unchecked
+title: differential_rotation accepts any frame_time and treats every value except 'synodic' as sidereal
+area: Sun
+kind: missing-validation
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/sun/models.py:202
+property: SunpyLean.Sun.diffrot_frame_time_validated
+summary: >
+  model is checked against the known names and raises ValueError, but frame_time is only compared with 'synodic'. A typo such as frame_time='Synodic' or 'synodical' silently returns the sidereal rotation, about one degree per day too much. The Lean theorem proves the two calls equal for every input. A fix is a ValueError for values other than 'sidereal' and 'synodic', as for model.
+upstream: NEW, no matching sunpy issue or pull request found by search on 3 December 2026.
