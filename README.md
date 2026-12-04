@@ -31,6 +31,34 @@ The method has five steps.
 4. **Prove or refute.** Each area has claims about the model in `Props.lean` and the mathematics over the real numbers in `Spec.lean`. A proof there covers every input, where a test only covers the inputs that were tried.
 5. **File the bug.** A claim that turns out false, and that the real sunpy also gets wrong, becomes a bug record with a script that reproduces it.
 
+### One bug from start to finish
+
+Here is the first bug the project found, at each step. `TimeRange.get_dates` in `sunpy/time/timerange.py` returns one time for every calendar day the range touches.
+
+```python
+delta = self.end.to_datetime().date() - self.start.to_datetime().date()
+dates = [
+    parse_time(self.start.strftime('%Y-%m-%d')) + TimeDelta(i*u.day)
+    for i in range(delta.days + 1)
+]
+```
+
+A `TimeDelta` of one day is 86400 SI seconds, and astropy adds it to a UTC time in the TAI scale. Most UTC days are 86400 seconds long, so the sum lands on the next midnight. A day that ends with a leap second is 86401 seconds long, so the sum lands on `23:59:60` of the same day, and every later date is one second short of midnight.
+
+The Lean model in `lean/SunpyLean/Time/ModelDates.lean` copies the loop with the leap-second table, and `difftest/time_dates_diff.py` checks it against sunpy on 150,000 ranges, most of them near a leap second. The property in `Props.lean` evaluates the model on one range, and the specification in `Spec.lean` proves the general rule.
+
+```lean
+/-- PROP time.get_dates.all_midnight : REFUTED -/
+theorem get_dates_all_midnight :
+    ¬ ∀ a b : DT, ∀ ds, getDates a b = some ds → ds.all isMidnight = true
+
+/-- PROP time.one_si_day_is_next_midnight : PROVEN iff the day has 86400 seconds. -/
+theorem next_midnight_iff (len day : ℕ) (h : 86400 ≤ len) :
+    addSI len day 0 86400 = (day + 1, 0) ↔ len = 86400
+```
+
+For the range from 2016-12-30 to 2017-01-03, sunpy returns `2016-12-31 23:59:60`, `2017-01-01 23:59:59` and `2017-01-02 23:59:59` after the first two dates. The same step is behind `parse_time("2016-12-31 24:00:00")`, which gives `23:59:60` of the same day. The bug records are [bugs/time-get-dates-leap-second.yaml](bugs/time-get-dates-leap-second.yaml) and [bugs/time-parse-2400-leap-second.yaml](bugs/time-parse-2400-leap-second.yaml).
+
 ## What it found
 
 <p align="center">
@@ -40,51 +68,78 @@ The method has five steps.
   </picture>
 </p>
 
-There are 19 bug records, 7 of medium severity and 12 of low severity. Every one has a reproducer that prints `REPRODUCED` on sunpy at commit `7d5fea7`. A search of sunpy's open and closed issues and pull requests on 3 and 4 December 2026 found none of them. The full table is in [bugs/FINDINGS.md](bugs/FINDINGS.md).
+There are 19 bug records. Seven are medium severity, which here means a crash or a wrong result on input that real data can contain. Twelve are low. Every record has a reproducer that prints `REPRODUCED`, and all 19 do on sunpy at commit `7d5fea7`.
+
+On 3 and 4 December 2026 each record was searched for in the open and closed issues and pull requests of sunpy. The **Upstream** column gives the result.
+
+- **New** means no issue or pull request describes the bug.
+- **Related** means an existing report shares the cause or the code but does not describe this bug.
+- **Known** means an open or closed issue or pull request already covers it.
 
 ### Medium severity
 
-| Record | What goes wrong |
-| --- | --- |
-| [time-get-dates-leap-second](bugs/time-get-dates-leap-second.yaml) | `TimeRange.get_dates` steps by 86400 SI seconds, so after a leap second the dates are `23:59:60` and then `23:59:59` of each later day instead of midnights |
-| [time-parse-2400-leap-second](bugs/time-parse-2400-leap-second.yaml) | `parse_time("2016-12-31 24:00:00")` gives `2016-12-31 23:59:60` instead of `2017-01-01 00:00:00` |
-| [map-scale-partial-cdelt](bugs/map-scale-partial-cdelt.yaml) | With a CD matrix and only `CDELT1`, `Map.scale` and `Map.rotation_matrix` use a scale of 1 on the second axis while `Map.wcs` uses the CD matrix |
-| [map-superpixel-diagonal-pc-keyerror](bugs/map-superpixel-diagonal-pc-keyerror.yaml) | `superpixel` and `resample` raise `KeyError` on a valid header that has `PC1_1` and `PC2_2` but no off-diagonal PC keys |
-| [image-int-affine-clip-crash](bugs/image-int-affine-clip-crash.yaml) | `affine_transform` crashes on integer images with a finite `missing` value and turns the default NaN fill into 0 |
-| [timeseries-remove-column-meta](bugs/timeseries-remove-column-meta.yaml) | `TimeSeries.remove_column` leaves the removed column in the metadata |
-| [io-header-inf-crash](bugs/io-header-inf-crash.yaml) | `header_to_fits` drops a NaN float but raises on infinities and on NumPy `float32` NaN, so `Map.save` fails on such metadata |
+| What goes wrong | Area | Upstream | Record |
+| --- | --- | --- | --- |
+| `TimeRange.get_dates` steps by 86400 SI seconds, so after a leap second the dates are `23:59:60` and then `23:59:59` of each later day | Time | **New** | [record](bugs/time-get-dates-leap-second.yaml) |
+| `parse_time("2016-12-31 24:00:00")` gives `23:59:60` of that day instead of the next midnight | Time | **New** | [record](bugs/time-parse-2400-leap-second.yaml) |
+| With a CD matrix and only `CDELT1`, `Map.scale` and `Map.rotation_matrix` use a scale of 1 on the second axis while `Map.wcs` uses the CD matrix | Map | **New** | [record](bugs/map-scale-partial-cdelt.yaml) |
+| `superpixel` and `resample` raise `KeyError` on a valid header with `PC1_1` and `PC2_2` but no off-diagonal PC keys | Map | **New** | [record](bugs/map-superpixel-diagonal-pc-keyerror.yaml) |
+| `affine_transform` crashes on integer images with a finite `missing` value and turns the default NaN fill into 0 | Image | **New** | [record](bugs/image-int-affine-clip-crash.yaml) |
+| `TimeSeries.remove_column` leaves the removed column in the metadata | TimeSeries | **New** | [record](bugs/timeseries-remove-column-meta.yaml) |
+| `header_to_fits` drops a NaN float but raises on infinities and on NumPy `float32` NaN, so `Map.save` fails on such metadata | IO | **New** | [record](bugs/io-header-inf-crash.yaml) |
 
-### Low severity
+<details>
+<summary><b>Low severity (12 records)</b></summary>
 
-The low-severity records are a precision problem in `eclipse_amount` near first contact, a `frame_time` argument of `differential_rotation` that is never validated, a wrapped "change in longitude", a documented Carrington round-trip bound that is exceeded for early rotations, NaN coordinates for a great arc from a point to itself, an `UnboundLocalError` when a frame with a string observer is turned into a WCS, a resample that divides by zero for a target size of 1, an error message that says the opposite of the check, metadata ranges that `truncate` leaves unclipped at the boundary, a warning that names the wrong missing argument, `HV_COMMENT` keys that are always dropped, and `WAVEUNIT = 0` read as no unit.
+| What goes wrong | Area | Upstream | Record |
+| --- | --- | --- | --- |
+| `differential_rotation` accepts any `frame_time` and treats every value except `'synodic'` as sidereal | Sun | **New** | [record](bugs/sun-diffrot-frame-time-unchecked.yaml) |
+| `differential_rotation` returns a wrapped `Longitude`, so one day backwards gives 345.7 degrees instead of -14.3 | Sun | **New** | [record](bugs/sun-diffrot-negative-wraps.yaml) |
+| `eclipse_amount` is rounding noise of about 0.001 percent near first contact and does not shrink steadily toward it | Sun | **New** | [record](bugs/sun-eclipse-noise-at-first-contact.yaml) |
+| The documented round trip error of `carrington_rotation_time`, below 0.11 seconds, reaches 0.119 seconds for early rotations | Sun | **New** | [record](bugs/sun-carrington-roundtrip-bound.yaml) |
+| `GreatArc` from a point to itself returns NaN coordinates while its angles and distances are 0 | Frames | **New** | [record](bugs/frames-great-arc-same-point-nan.yaml) |
+| `celestial_frame_to_wcs` raises `UnboundLocalError` for a frame whose observer is still a string | Frames | **New** | [record](bugs/frames-wcs-string-observer-unbound.yaml) |
+| The error for a disallowed interpolation order says it "is one of the allowed orders" | Image | **New** | [record](bugs/image-order-error-message.yaml) |
+| `resample` with `minusone=True` and a target size of 1 divides by zero and returns NaN or 0 | Image | **New** | [record](bugs/image-resample-minusone-size-one.yaml) |
+| `truncate` leaves a metadata range whole when it starts exactly at the end of the new range, or when the new range has one sample | TimeSeries | **New** | [record](bugs/timeseries-truncate-boundary-meta.yaml) |
+| `TimeSeriesMetaData` warns that no time range was given when the column names are what is missing | TimeSeries | **New** | [record](bugs/timeseries-meta-warning-text.yaml) |
+| `HV_COMMENT` is longer than eight characters, so `header_to_fits` always drops it and its own branch for it never runs | IO | **New** | [record](bugs/io-hv-comment-dropped.yaml) |
+| `extract_waveunit` gives no unit for `WAVEUNIT = 0` unless the comment says "in meters" | IO | **New** | [record](bugs/io-waveunit-zero.yaml) |
 
-### What the proofs check
+</details>
 
-`Props.lean` and `Spec.lean` hold 44 claims, 26 proven and 18 refuted, with no unfinished proofs. Some of the proven ones are general statements about sunpy's formulas.
+The full list, kept in step with the YAML files by a script, is in [bugs/FINDINGS.md](bugs/FINDINGS.md).
 
-- `Frames.Spec.great_arc_on_sphere` proves that every point `GreatArc` computes lies on the sphere through the start point, using Physlib's cross-product matrix. `great_arc_same_point` proves that the direction vector is zero exactly in the case that gives NaN.
-- `Frames.Spec.north_origin_quarter_turn` proves that both branches of `NorthOffsetFrame` put the frame origin exactly a quarter turn from the requested north.
-- `Map.Spec.superpixel_reference` proves that the new `CRPIX` of `superpixel` and `resample` keeps the reference coordinate in place for every block size and offset. `pc_det` proves that the PC matrix built from `CROTA2` always has determinant 1, and `pc_not_orthogonal` proves that it is a rotation only for square pixels.
-- `TimeSeries.Spec.truncate_agrees` proves that the code's `_truncate` agrees with clipping by `max` and `min` everywhere except the boundary cases in the bug record.
-- `IO.long_key_dropped` proves that `header_to_fits` drops every key longer than eight characters, which is why `HV_COMMENT` never reaches the file.
-- `Time.Spec.next_midnight_iff` proves that adding 86400 SI seconds to a midnight reaches the next midnight exactly when the day has 86400 seconds.
+### What Mathlib and Physlib check
+
+Each area's `Spec.lean` states sunpy's formulas over the real numbers and proves what they should satisfy. Some of these confirm that sunpy is right, and that is useful too, because the confirmed parts can be trusted.
+
+- Every point that `GreatArc` computes lies on the sphere through the start point, with the cross product taken as Physlib's cross-product matrix. The direction vector is zero exactly when the arc starts and ends at the same point, which is the NaN bug.
+- Both branches of `NorthOffsetFrame` put the frame origin at a valid latitude exactly a quarter turn from the requested north.
+- The new `CRPIX` of `superpixel` and `resample` keeps the reference coordinate in place for every block size and offset. The PC matrix built from `CROTA2` always has determinant 1 and is a rotation only for square pixels.
+- The differential rotation rate is even in latitude and largest at the equator for all four models, and the synodic rate is always below the sidereal one.
+- Adding 86400 SI seconds to a midnight reaches the next midnight exactly when the day has 86400 seconds.
+- The code's metadata truncation agrees with clipping by `max` and `min` everywhere except the boundary cases in the bug record.
+- `affine_transform` maps its rotation centre onto the image centre for every matrix, and `resample` maps edges onto edges.
+- `header_to_fits` drops every key longer than eight characters whatever its value.
 
 ## What was modelled
 
-Only the parts of sunpy where a mismatch between the code and its claims is plausible were modelled. Each `Model.lean` says in its top comment what it covers and what it leaves out.
+Only the parts of sunpy where a mismatch between the code and its claims is plausible were modelled. Plotting, anything that needs the network, the SPICE and JPEG2000 readers, and the long astropy and erfa transformation chains were left out. Each `Model.lean` says in its top comment what it covers and why.
 
-| Area | sunpy code | Difftests |
-| --- | --- | --- |
-| Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates` | 5 |
-| Sun | `differential_rotation`, obliquity, solar right ascension and declination, Carrington rotations, `eclipse_amount`, constants | 5 |
-| Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc` | 1 |
-| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths | 3 |
-| Image | resample coordinates, `reshape_image_to_4d_superpixel`, the `affine_transform` shift and order check | 1 |
-| Net | attribute algebra, client walkers, scraper patterns | 4 |
-| TimeSeries | `TimeSeriesMetaData` append, find, truncate, time range and column removal | 1 |
-| IO | `header_to_fits` key handling, `extract_waveunit`, SRS location parsing | 1 |
+| Area | What it covers | Tests | Proved | Refuted | Bugs |
+| --- | --- | --- | --- | --- | --- |
+| Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates` | 5 | 3 | 2 | 2 |
+| Sun | `differential_rotation`, obliquity, solar right ascension and declination, Carrington rotations, `eclipse_amount`, constants | 5 | 3 | 2 | 4 |
+| Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc` | 1 | 5 | 2 | 2 |
+| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths | 3 | 4 | 5 | 2 |
+| Image | resample coordinates, `reshape_image_to_4d_superpixel`, the `affine_transform` shift and order check | 1 | 5 | 3 | 3 |
+| Net | attribute algebra, client walkers, scraper patterns | 4 | 0 | 0 | 0 |
+| TimeSeries | `TimeSeriesMetaData` append, find, truncate, time range and column removal | 1 | 5 | 1 | 3 |
+| IO | `header_to_fits` key handling, `extract_waveunit`, SRS location parsing | 1 | 1 | 3 | 3 |
+| **Total** | | **21** | **26** | **18** | **19** |
 
-Plotting, anything that needs the network, the SPICE and JPEG2000 readers, and the long astropy and erfa transformation chains were left out.
+Each test runs 50,000 cases on each of three seeds, so the 21 tests make 3.15 million cases, and every one agrees with sunpy.
 
 ## Run it yourself
 
