@@ -1,0 +1,11 @@
+id: map-wcs-header-roundtrip-precision
+title: Map.wcs rounds the WCS to 13 digits for frames with an observer, so full-sphere Carrington maps get NaN corners
+area: Map
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/map/mapbase.py:649-653 (GenericMap.wcs), with sunpy/map/header_helper.py make_heliographic_header
+property: none (float printing in astropy's to_header, shown by the Python reproducer)
+summary: >
+  For every frame that has an observer, GenericMap.wcs writes the WCS to a FITS header and reads it back to clear the aux keywords, and to_header prints floats with 13 significant digits. A Carrington header from make_heliographic_header with shape [7, 14] has CDELT1 = 25.714285714285715, but Map.wcs has 25.714285714286. The outer corners of the full-sphere grid then land a hair beyond 180 degrees of longitude or 90 degrees of latitude, and wcslib returns NaN for them. all_corner_coords_from_map has NaN corners for 31 of the 98 sizes [n, 2n] with n from 2 to 99 in Carrington and for none in Stonyhurst, which has no observer and skips the round trip. Building the WCS without the header round trip fixes it.
+upstream: RELATED, sunpy#8875 (closed 25 November 2026 in favour of the ndcube migration) removes the same to_header call for its precision cost but does not mention the NaN corners. No issue describes them, by search on 4 December 2026.
