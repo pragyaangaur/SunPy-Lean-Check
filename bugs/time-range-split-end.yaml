@@ -1,0 +1,11 @@
+id: time-range-split-end
+title: TimeRange.split leaves the last piece ending a few nanoseconds away from the end of the range
+area: Time
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/time/timerange.py:295-330 (TimeRange.split)
+property: none (Python reproducer only, the rounding is in astropy Time arithmetic)
+summary: >
+  split builds each boundary by adding self.dt / n to the previous one, so the rounding error of n additions lands on the last boundary. For a one second range, split(n)[-1].end differs from the range end for 197 of the 199 values of n from 1 to 199, so the pieces do not cover the range exactly and the last one compares unequal to a range with the same nominal end. A fix is to compute each boundary as self.start + self.dt * i / n and to set the last end to self.end.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
