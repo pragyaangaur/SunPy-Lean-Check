@@ -1,0 +1,11 @@
+id: map-composite-shared-settings
+title: CompositeMap keeps its layer settings on the maps, so a second composite resets the first, and add_map fails on an empty one
+area: Map
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/map/compositemap.py:58-101 (CompositeMap.__init__ and add_map)
+property: none (Python reproducer only)
+summary: >
+  CompositeMap writes zorder, alpha and levels as attributes of the map objects it is given, and its getters and setters read them back from there. So a map in two composites has one set of settings. After first = Map(a, b, composite=True) and first.set_alpha(1, 0.3), building Map(b, a, composite=True) changes first's alphas from [1, 0.3] to [1, 1] and its zorders from [0, 10] to [10, 0], so first now draws its layers in the opposite order. Separately, add_map takes max() of the existing zorders, so CompositeMap().add_map(m) raises ValueError on an empty composite. A fix is to keep the settings in lists on the CompositeMap, and to start at zorder 0 when it is empty.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026. sunpy#6375 (open) asks whether to deprecate CompositeMap.
