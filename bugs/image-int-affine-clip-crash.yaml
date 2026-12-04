@@ -1,0 +1,11 @@
+id: image-int-affine-clip-crash
+title: affine_transform crashes on integer images with a finite missing value, and turns NaN missing into 0
+area: Image
+kind: crash
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/image/transform.py:20-21 (defaults) and the clip step of the registered wrapper, transform.py:243-250
+property: none (the clip is NumPy casting; Python reproducer)
+summary: >
+  The rotation function docs say the image "could be integers or floats", but scipy's affine_transform returns the input dtype and the wrapper then calls rotated_image.clip(..., out=rotated_image) with float bounds. For an int32 image with missing=0.0 this raises UFuncTypeError (cannot cast clip output from float64 to int32). With the default missing=nan the NaN fill is cast into the integer output, so the pixels outside the input are 0 with no error, and NaN is not possible in the result. Map.rotate avoids the first case only because it pads and casts on its own path. A fix is to convert integer images to float64 at the start of affine_transform, as Map.rotate's error message already suggests users think about.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
