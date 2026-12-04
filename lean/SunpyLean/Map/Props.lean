@@ -35,4 +35,26 @@ theorem superpixel_total_on_diag_pc : isKeyError (superpixel diagPc 10 10 2 2 0 
 
 theorem resample_total_on_diag_pc : isKeyError (resample diagPc 10 10 5 5) = true := by native_decide
 
+/-- Every step of a path moves to one of the eight neighbours. -/
+def adj8 : List (Int × Int) → Bool
+  | a :: b :: rest => (a.1 - b.1).natAbs ≤ 1 && (a.2 - b.2).natAbs ≤ 1 && a != b && adj8 (b :: rest)
+  | _ => true
+
+/-- The path of `_bresenham` starts and ends at the given pixels, steps to a neighbour each time and has
+`max dx dy + 1` pixels. -/
+def bresOk (x1 y1 x2 y2 : Int) : Bool :=
+  let p := bresenham x1 y1 x2 y2
+  p.head? == some (x1, y1) && p.getLast? == some (x2, y2) && adj8 p &&
+    p.length == max (x2 - x1).natAbs (y2 - y1).natAbs + 1
+
+/-- PROP map.bresenham.endpoints_adjacent : PROVEN
+  For all pixel pairs with coordinates in [-6, 6], the `_bresenham` path joins the two ends through
+  8-neighbours with exactly `max dx dy + 1` pixels, the single point included. So the `bresenham=True` path of
+  `pixelate_coord_path` has no gap and keeps a one-point path. -/
+theorem bresenham_endpoints_adjacent :
+    ((List.range 13).all fun a => (List.range 13).all fun b => (List.range 13).all fun c =>
+      (List.range 13).all fun d =>
+        bresOk ((a : Int) - 6) ((b : Int) - 6) ((c : Int) - 6) ((d : Int) - 6)) = true := by
+  native_decide
+
 end SunpyLean.Map
