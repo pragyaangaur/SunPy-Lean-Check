@@ -1,0 +1,11 @@
+id: timeseries-norh-cadence-length
+title: NoRHTimeSeries fails for any cadence other than 1 second
+area: TimeSeries
+kind: crash
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/timeseries/sources/norh.py:151 (NoRHTimeSeries._parse_hdus)
+property: none (Python reproducer on sunpy/data/test/tca110810_truncated)
+summary: >
+  The time axis is np.linspace(0, length - 1, int(length / cadence)), which is int(length / cadence) points from 0 to length - 1 seconds. The data has length samples, so the two only match when CDELT1 is 1. With CDELT1 = 0.1 the test file's 10 samples get 100 time stamps and pandas raises ValueError, and with 2.0 they get 5. The reader reads CDELT1, so it is meant to handle other cadences. The time axis should be np.arange(length) * cadence.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
