@@ -9,7 +9,7 @@ Each property evaluates the executable model, which `difftest/image_diff.py` che
 namespace SunpyLean.Image
 
 /-- PROP image.affine_transform.order_message : REFUTED
-Source: `image/transform.py:192-195`. The message for an order that is not allowed says it "is one of the
+Source: `image/transform.py:186-188`. The message for an order that is not allowed says it "is one of the
 allowed orders". -/
 def orderMessage (n : Nat) : String := match checkOrder n with | .ok () => "" | .error m => m
 
@@ -18,7 +18,7 @@ theorem order_message_says_not :
   native_decide
 
 /-- PROP image.resample.minusone_finite : REFUTED
-Source: `image/resample.py:113`. With `minusone=True` and a target size of 1 the scale is `(n - 1) / 0 = inf`,
+Source: `image/resample.py:104`. With `minusone=True` and a target size of 1 the scale is `(n - 1) / 0 = inf`,
 and the only sample sits at `0 * inf = NaN`, so the nearest and linear results are NaN. -/
 theorem minusone_size_one_nan : ((linearCoords 5.0 1.0 0.0 1.0).map Float.isNaN) = [true] := by native_decide
 

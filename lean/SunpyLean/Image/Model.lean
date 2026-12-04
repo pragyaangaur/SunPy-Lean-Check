@@ -5,12 +5,12 @@ Core Lean only. Source files are under `vendor/sunpy/sunpy/image/`.
 
 ## What is modelled
 
-* `resample.py:107-120` the sample coordinates of `_resample_nearest_linear` along one axis: the old grid
+* `resample.py:101-111` the sample coordinates of `_resample_nearest_linear` along one axis: the old grid
   `arange(n) + offset`, the scale `(n - m1) / (d - m1)` and the new grid `(arange(d) + offset) * scale`.
-* `resample.py:135-149` the coordinates of `_resample_spline` along one axis: `(k + offset) * delta - offset`.
+* `resample.py:120-134` the coordinates of `_resample_spline` along one axis: `(k + offset) * delta - offset`.
 * `resample.py:200-205` the shape of `reshape_image_to_4d_superpixel`.
 * `transform.py:96-112` the matrix and shift that `affine_transform` hands to the rotation function, and
-  `transform.py:192-195` the order check with its message.
+  `transform.py:186-188` the order check with its message.
 
 ## What is left out, and why
 
