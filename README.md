@@ -3,10 +3,10 @@
 <p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 19 bugs, and none of them had been reported before.</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/bugs_found-19-e34948?style=for-the-badge" alt="19 bugs found">
-  <img src="https://img.shields.io/badge/new_upstream-19-2a78d6?style=for-the-badge" alt="19 new upstream">
-  <img src="https://img.shields.io/badge/sunpy-7d5fea7-6d4aff?style=for-the-badge" alt="sunpy at commit 7d5fea7">
-  <img src="https://img.shields.io/badge/Lean-4.36.0-0b0b0b?style=for-the-badge" alt="Lean 4.36.0">
+  <img src="https://img.shields.io/badge/bugs_found-19-e34948?style=for-the-badge&cacheSeconds=86400" alt="19 bugs found">
+  <img src="https://img.shields.io/badge/new_upstream-19-2a78d6?style=for-the-badge&cacheSeconds=86400" alt="19 new upstream">
+  <img src="https://img.shields.io/badge/sunpy-7d5fea7-6d4aff?style=for-the-badge&cacheSeconds=86400" alt="sunpy at commit 7d5fea7">
+  <img src="https://img.shields.io/badge/Lean-4.36.0-0b0b0b?style=for-the-badge&cacheSeconds=86400" alt="Lean 4.36.0">
   <img src="https://img.shields.io/badge/Physlib-cbd0223-1baf7a?style=for-the-badge" alt="Physlib at commit cbd0223">
 </p>
 
