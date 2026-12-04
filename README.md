@@ -1,10 +1,10 @@
 <h1 align="center">SunPy Lean Check</h1>
 
-<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 24 bugs, and none of them had been reported before.</p>
+<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 25 bugs, and none of them had been reported before.</p>
 
 <p align="center">
-  <img src="docs/badges/bugs.svg" alt="24 bugs found">
-  <img src="docs/badges/new.svg" alt="24 new upstream">
+  <img src="docs/badges/bugs.svg" alt="25 bugs found">
+  <img src="docs/badges/new.svg" alt="25 new upstream">
   <img src="docs/badges/sunpy.svg" alt="sunpy at commit 7d5fea7">
   <img src="docs/badges/lean.svg" alt="Lean 4.36.0">
   <img src="docs/badges/physlib.svg" alt="Physlib at commit cbd0223">
@@ -64,11 +64,11 @@ For the range from 2016-12-30 to 2017-01-03, sunpy returns `2016-12-31 23:59:60`
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/findings-dark.svg">
-    <img src="docs/images/findings-light.svg" alt="24 bug records by area. Map 5, Sun 4, Time 3, Image 3, IO 3, TimeSeries 3, Frames 2, Net 1. All 24 are new." width="980">
+    <img src="docs/images/findings-light.svg" alt="25 bug records by area. Map 5, Sun 4, Frames 3, Time 3, Image 3, IO 3, TimeSeries 3, Net 1. All 25 are new." width="980">
   </picture>
 </p>
 
-There are 24 bug records. Nine are medium severity, which here means a crash or a wrong result on input that real data can contain. Fifteen are low. Every record has a reproducer that prints `REPRODUCED`, and all 24 do on sunpy at commit `7d5fea7`.
+There are 25 bug records. Nine are medium severity, which here means a crash or a wrong result on input that real data can contain. Sixteen are low. Every record has a reproducer that prints `REPRODUCED`, and all 25 do on sunpy at commit `7d5fea7`.
 
 On 3 and 4 December 2026 each record was searched for in the open and closed issues and pull requests of sunpy. The **Upstream** column gives the result.
 
@@ -91,7 +91,7 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | `Range ^ other` grows the range when `other` lies wholly below it, so `a.Time` and `a.Wavelength` XOR can reach far outside the left range | Net | **New** | [record](bugs/net-range-xor-below.yaml) |
 
 <details>
-<summary><b>Low severity (15 records)</b></summary>
+<summary><b>Low severity (16 records)</b></summary>
 
 | What goes wrong | Area | Upstream | Record |
 | --- | --- | --- | --- |
@@ -101,6 +101,7 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | The documented round trip error of `carrington_rotation_time`, below 0.11 seconds, reaches 0.119 seconds for early rotations | Sun | **New** | [record](bugs/sun-carrington-roundtrip-bound.yaml) |
 | `GreatArc` from a point to itself returns NaN coordinates while its angles and distances are 0 | Frames | **New** | [record](bugs/frames-great-arc-same-point-nan.yaml) |
 | `celestial_frame_to_wcs` raises `UnboundLocalError` for a frame whose observer is still a string | Frames | **New** | [record](bugs/frames-wcs-string-observer-unbound.yaml) |
+| `get_rectangle_coordinates` silently ignores a `width` or `height` passed together with `top_right` | Frames | **New** | [record](bugs/frames-rectangle-extra-width-ignored.yaml) |
 | The error for a disallowed interpolation order says it "is one of the allowed orders" | Image | **New** | [record](bugs/image-order-error-message.yaml) |
 | `resample` with `minusone=True` and a target size of 1 divides by zero and returns NaN or 0 | Image | **New** | [record](bugs/image-resample-minusone-size-one.yaml) |
 | `truncate` leaves a metadata range whole when it starts exactly at the end of the new range, or when the new range has one sample | TimeSeries | **New** | [record](bugs/timeseries-truncate-boundary-meta.yaml) |
@@ -138,13 +139,13 @@ Only the parts of sunpy where a mismatch between the code and its claims is plau
 | --- | --- | --- | --- | --- | --- |
 | Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates`, `split` | 5 | 3 | 2 | 3 |
 | Sun | `differential_rotation`, obliquity, solar right ascension and declination, Carrington rotations, `eclipse_amount`, constants | 5 | 3 | 2 | 4 |
-| Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc` | 1 | 5 | 2 | 2 |
+| Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc`, `get_rectangle_coordinates` | 1 | 5 | 2 | 3 |
 | Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths, `MetaDict` | 3 | 5 | 5 | 5 |
 | Image | resample coordinates, `reshape_image_to_4d_superpixel`, the `affine_transform` shift and order check | 1 | 5 | 3 | 3 |
 | Net | attribute algebra, `Range` XOR, client walkers, scraper patterns | 4 | 2 | 1 | 1 |
 | TimeSeries | `TimeSeriesMetaData` append, find, truncate, time range and column removal | 1 | 5 | 1 | 3 |
 | IO | `header_to_fits` key handling, `extract_waveunit`, SRS location parsing | 1 | 1 | 3 | 3 |
-| **Total** | | **21** | **29** | **19** | **24** |
+| **Total** | | **21** | **29** | **19** | **25** |
 
 Each test runs 50,000 cases on each of three seeds, so the 21 tests make 3.15 million cases, and every one agrees with sunpy.
 
