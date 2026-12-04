@@ -1,10 +1,10 @@
 <h1 align="center">SunPy Lean Check</h1>
 
-<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 29 bugs. Twenty-eight of them had not been reported before, and one is related to a closed pull request.</p>
+<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 30 bugs. Twenty-nine of them had not been reported before, and one is related to a closed pull request.</p>
 
 <p align="center">
-  <img src="docs/badges/bugs.svg" alt="29 bugs found">
-  <img src="docs/badges/new.svg" alt="28 new upstream">
+  <img src="docs/badges/bugs.svg" alt="30 bugs found">
+  <img src="docs/badges/new.svg" alt="29 new upstream">
   <img src="docs/badges/sunpy.svg" alt="sunpy at commit 7d5fea7">
   <img src="docs/badges/lean.svg" alt="Lean 4.36.0">
   <img src="docs/badges/physlib.svg" alt="Physlib at commit cbd0223">
@@ -64,11 +64,11 @@ For the range from 2016-12-30 to 2017-01-03, sunpy returns `2016-12-31 23:59:60`
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/findings-dark.svg">
-    <img src="docs/images/findings-light.svg" alt="29 bug records by area. Map 6, IO 5, Sun 4, TimeSeries 4, Frames 3, Time 3, Image 3, Net 1. 28 are new and 1 is related." width="980">
+    <img src="docs/images/findings-light.svg" alt="30 bug records by area. Map 7, IO 5, Sun 4, TimeSeries 4, Frames 3, Time 3, Image 3, Net 1. 29 are new and 1 is related." width="980">
   </picture>
 </p>
 
-There are 29 bug records. Eleven are medium severity, which here means a crash or a wrong result on input that real data can contain. Eighteen are low. Every record has a reproducer that prints `REPRODUCED`, and all 29 do on sunpy at commit `7d5fea7`.
+There are 30 bug records. Eleven are medium severity, which here means a crash or a wrong result on input that real data can contain. Nineteen are low. Every record has a reproducer that prints `REPRODUCED`, and all 30 do on sunpy at commit `7d5fea7`.
 
 On 3 and 4 December 2026 each record was searched for in the open and closed issues and pull requests of sunpy. The **Upstream** column gives the result.
 
@@ -93,7 +93,7 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | `read_srs` adds 10000 to every region number after 15 June 2002, so regions numbered before the rollover become 199xx, on sunpy's own test file | IO | **New** | [record](bugs/io-srs-number-rollover.yaml) |
 
 <details>
-<summary><b>Low severity (18 records)</b></summary>
+<summary><b>Low severity (19 records)</b></summary>
 
 | What goes wrong | Area | Upstream | Record |
 | --- | --- | --- | --- |
@@ -115,6 +115,7 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | `TimeRange.split` builds each boundary by repeated addition, so the last piece ends a few nanoseconds away from the end of the range | Time | **New** | [record](bugs/time-range-split-end.yaml) |
 | `MetaDict.popitem()` with no argument raises `TypeError` because `last` has no default | Map | **New** | [record](bugs/util-metadict-popitem-last.yaml) |
 | `pixelate_coord_path` returns no pixels when both ends of the path are the same point | Map | **New** | [record](bugs/map-pixelate-single-point-empty.yaml) |
+| `CompositeMap` keeps its layer settings on the map objects, so a second composite of the same maps resets the first, and `add_map` fails on an empty composite | Map | **New** | [record](bugs/map-composite-shared-settings.yaml) |
 
 </details>
 
@@ -145,12 +146,12 @@ Only the parts of sunpy where a mismatch between the code and its claims is plau
 | Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates`, `split` | 5 | 3 | 2 | 3 |
 | Sun | `differential_rotation`, obliquity, solar right ascension and declination, Carrington rotations, `eclipse_amount`, constants | 5 | 3 | 2 | 4 |
 | Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc`, `get_rectangle_coordinates` | 1 | 5 | 2 | 3 |
-| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths, `MetaDict`, `Map.wcs`, `grid_perimeter` | 3 | 6 | 5 | 6 |
+| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths, `MetaDict`, `Map.wcs`, `grid_perimeter`, `CompositeMap` | 3 | 6 | 5 | 7 |
 | Image | resample coordinates, `reshape_image_to_4d_superpixel`, the `affine_transform` shift and order check | 1 | 5 | 3 | 3 |
 | Net | attribute algebra, `Range` XOR, client walkers, scraper patterns | 4 | 2 | 1 | 1 |
 | TimeSeries | `TimeSeriesMetaData` append, find, truncate, time range and column removal, the NoRH reader | 1 | 5 | 1 | 4 |
 | IO | `header_to_fits` key handling, `extract_waveunit`, SRS location parsing and region numbers, the genx type table | 1 | 1 | 3 | 5 |
-| **Total** | | **21** | **30** | **19** | **29** |
+| **Total** | | **21** | **30** | **19** | **30** |
 
 Each test runs 50,000 cases on each of three seeds, so the 21 tests make 3.15 million cases, and every one agrees with sunpy.
 
