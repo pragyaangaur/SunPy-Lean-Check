@@ -1,0 +1,11 @@
+id: timeseries-remove-column-meta
+title: TimeSeries.remove_column keeps the removed column in the metadata
+area: TimeSeries
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/timeseries/timeseriesbase.py:467-485 (remove_column)
+property: none (pandas and the constructor; Python reproducer. The metadata operation it should call, _remove_columns, is modelled as SunpyLean.TimeSeries.removeColumns)
+summary: >
+  remove_column drops the column from the data and the units but passes copy.deepcopy(self.meta) unchanged to the new series and does not call _sanitize_metadata, as truncate does. After ts.remove_column('flux_err') the data columns are ['flux'] while meta.columns is still ['flux', 'flux_err'], and meta.find(colname='flux_err') still finds an entry. Concatenating or extracting later can then attach metadata to a column that does not exist. A fix is to call meta._remove_columns(colname) on the copy, or _sanitize_metadata on the result.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
