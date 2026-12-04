@@ -1,0 +1,11 @@
+id: frames-great-arc-same-point-nan
+title: GreatArc between a point and itself returns NaN coordinates
+area: Frames
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/coordinates/utils.py:145-146 (v3) and 255-257 (coordinates)
+property: SunpyLean.Frames.great_arc_same_point_nan, SunpyLean.Frames.great_arc_same_point_angle_zero
+summary: >
+  v3 is cross(cross(v1, v2), v1) scaled by r / norm, which is 0 / 0 when the start and end coincide. inner_angles and distances are then all 0, as they should be, but every coordinate of GreatArc(a, a).coordinates() is NaN instead of the point a. This happens in practice when a user draws arcs between consecutive points of a path that repeats a point. Antipodal points give NaN for the same reason, where the arc is genuinely undefined. A fix is to set v3 to zero (or any unit vector orthogonal to v1) when the inner angle is 0.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
