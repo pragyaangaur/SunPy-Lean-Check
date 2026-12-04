@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 370" width="980" height="370" role="img" aria-label="Bug records by area, split by whether sunpy already knew about them">
+<rect width="980" height="370" rx="12" fill="#1a1a19"/>
+<text x="24" y="32" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#f0efec">19 bug records by area, and whether sunpy already knew</text>
+<rect x="24" y="50" width="12" height="12" rx="3" fill="#3987e5"/>
+<text x="42" y="60.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#c3c2b7">New (19)</text>
+<line x1="120.0" y1="84" x2="120.0" y2="322" stroke="#33322f" stroke-width="1"/>
+<text x="120.0" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#c3c2b7">0</text>
+<line x1="320.0" y1="84" x2="320.0" y2="322" stroke="#33322f" stroke-width="1"/>
+<text x="320.0" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#c3c2b7">1</text>
+<line x1="520.0" y1="84" x2="520.0" y2="322" stroke="#33322f" stroke-width="1"/>
+<text x="520.0" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#c3c2b7">2</text>
+<line x1="720.0" y1="84" x2="720.0" y2="322" stroke="#33322f" stroke-width="1"/>
+<text x="720.0" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#c3c2b7">3</text>
+<line x1="920.0" y1="84" x2="920.0" y2="322" stroke="#33322f" stroke-width="1"/>
+<text x="920.0" y="338" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#c3c2b7">4</text>
+<text x="108" y="106.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">Sun</text>
+<rect x="120" y="92" width="798.0" height="20" rx="4" fill="#3987e5"><title>Sun: 4 new</title></rect>
+<text x="519.0" y="106.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">4</text>
+<text x="926.0" y="106.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">4</text>
+<text x="108" y="140.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">IO</text>
+<rect x="120" y="126" width="598.0" height="20" rx="4" fill="#3987e5"><title>IO: 3 new</title></rect>
+<text x="419.0" y="140.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">3</text>
+<text x="726.0" y="140.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">3</text>
+<text x="108" y="174.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">Image</text>
+<rect x="120" y="160" width="598.0" height="20" rx="4" fill="#3987e5"><title>Image: 3 new</title></rect>
+<text x="419.0" y="174.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">3</text>
+<text x="726.0" y="174.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">3</text>
+<text x="108" y="208.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">TimeSeries</text>
+<rect x="120" y="194" width="598.0" height="20" rx="4" fill="#3987e5"><title>TimeSeries: 3 new</title></rect>
+<text x="419.0" y="208.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">3</text>
+<text x="726.0" y="208.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">3</text>
+<text x="108" y="242.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">Frames</text>
+<rect x="120" y="228" width="398.0" height="20" rx="4" fill="#3987e5"><title>Frames: 2 new</title></rect>
+<text x="319.0" y="242.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">2</text>
+<text x="526.0" y="242.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">2</text>
+<text x="108" y="276.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">Map</text>
+<rect x="120" y="262" width="398.0" height="20" rx="4" fill="#3987e5"><title>Map: 2 new</title></rect>
+<text x="319.0" y="276.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">2</text>
+<text x="526.0" y="276.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">2</text>
+<text x="108" y="310.5" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#f0efec">Time</text>
+<rect x="120" y="296" width="398.0" height="20" rx="4" fill="#3987e5"><title>Time: 2 new</title></rect>
+<text x="319.0" y="310.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#ffffff">2</text>
+<text x="526.0" y="310.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#c3c2b7">2</text>
+</svg>
