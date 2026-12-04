@@ -1,0 +1,11 @@
+id: frames-rectangle-extra-width-ignored
+title: get_rectangle_coordinates silently ignores a width or height passed together with top_right
+area: Frames
+kind: missing-check
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/coordinates/utils.py:271 (get_rectangle_coordinates)
+property: none (Python reproducer only)
+summary: >
+  The function raises ValueError when width, height and top_right are all given, but the check needs all three. With top_right and only width (or only height) it returns the rectangle from top_right and drops the width without a word, so a call with top_right and width=500 arcsec gives a 10 arcsec wide rectangle. The docstring says the rectangle is set either by top_right or by width and height. A fix is to raise when top_right is given with either width or height.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
