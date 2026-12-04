@@ -1,0 +1,11 @@
+id: frames-wcs-string-observer-unbound
+title: celestial_frame_to_wcs raises UnboundLocalError for a frame whose observer is a string other than 'self'
+area: Frames
+kind: crash
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/coordinates/wcs_utils.py:169-174 (solar_frame_to_wcs_mapping)
+property: SunpyLean.Frames.observer_dispatch_total
+summary: >
+  A frame made without obstime keeps a string observer, for example Helioprojective(observer='earth'). The mapping tests whether the observer is a frame or the string 'self', and otherwise calls _set_wcs_aux_obs_coord(wcs, observer) with observer never assigned, so astropy's celestial_frame_to_wcs and anything that builds a WCS from such a frame fail with UnboundLocalError instead of a clear message or a WCS without observer keys. A fix is an else branch that skips the observer or raises a ValueError that names the missing obstime.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
