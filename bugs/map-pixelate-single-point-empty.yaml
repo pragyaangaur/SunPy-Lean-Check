@@ -1,0 +1,11 @@
+id: map-pixelate-single-point-empty
+title: pixelate_coord_path returns no pixels when the two ends of the path are the same point
+area: Map
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/map/maputils.py:486-516 (_intersected_pixels), used by pixelate_coord_path
+property: SunpyLean.Map.bresenham_endpoints_adjacent (the bresenham=True path, PROVEN), Python reproducer for the default path
+summary: >
+  The default method divides the distance of each grid pixel from the line by dr, the length of the segment. When both ends are the same point dr is 0, every distance is nan, the test distance <= threshold is false everywhere and no pixel is returned. The pixel that holds the point is returned when the end moves by 0.2 pixel, and the bresenham=True method returns it as well. A fix is to return the rounded pixel of the point when dr is 0.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
