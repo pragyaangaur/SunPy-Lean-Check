@@ -34,15 +34,15 @@ def esc(s):
 
 def pipeline(t):
     steps = [
-        ("1", "Read the Python", "einsteinpy at one commit,", "with sympy and NumPy"),
+        ("1", "Read the Python", "sunpy at one commit,", "with astropy and NumPy"),
         ("2", "Mirror it in Lean", "same branches, same order,", "same Python quirks"),
-        ("3", "Race them", "50,000 inputs on 3 seeds", "must match einsteinpy"),
+        ("3", "Race them", "50,000 inputs on 3 seeds", "must match sunpy, bit for bit"),
         ("4", "Prove with Physlib", "the physics over the reals,", "or a counterexample"),
         ("5", "File the bug", "a record, a reproducer", "and a tracker search"),
     ]
     w, h, bw, bh, gap, top = 980, 210, 172, 120, 18, 46
     x0 = (w - (5 * bw + 4 * gap)) / 2
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="The method in five steps: read the Python source, mirror it in Lean, race the model against einsteinpy, prove or refute the physics with Physlib, file the bug">',
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="The method in five steps: read the Python source, mirror it in Lean, race the model against sunpy, prove or refute the claims with Mathlib and Physlib, file the bug">',
          f'<rect width="{w}" height="{h}" rx="12" fill="{t["surface"]}"/>',
          f'<text x="{w/2}" y="28" text-anchor="middle" font-family="{FONT}" font-size="15" font-weight="600" fill="{t["muted"]}">How a bug is found</text>']
     for i, (num, head, l1, l2) in enumerate(steps):
@@ -56,7 +56,7 @@ def pipeline(t):
         if i < 4:
             ax = x + bw + 4
             o.append(f'<path d="M{ax} {top + bh/2} h{gap - 12} m-7 -6 l7 6 l-7 6" fill="none" stroke="{t["muted"]}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>')
-    o.append(f'<text x="{w/2}" y="{top + bh + 28}" text-anchor="middle" font-family="{FONT}" font-size="12.5" fill="{t["muted"]}">A mismatch in step 3 means the model is wrong and gets fixed. A refuted claim in step 4 that the real einsteinpy also shows is a bug.</text>')
+    o.append(f'<text x="{w/2}" y="{top + bh + 28}" text-anchor="middle" font-family="{FONT}" font-size="12.5" fill="{t["muted"]}">A mismatch in step 3 means the model is wrong and gets fixed. A refuted claim in step 4 that the real sunpy also shows is a bug.</text>')
     o.append("</svg>")
     return "\n".join(o)
 
@@ -68,9 +68,9 @@ def findings_chart(t, recs):
     h = top + row * len(areas) + 40
     maxn = max(sum(r["area"] == a for r in recs) for a in areas)
     scale = (w - left - right) / maxn
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Bug records by area, split by whether einsteinpy already knew about them">',
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="Bug records by area, split by whether sunpy already knew about them">',
          f'<rect width="{w}" height="{h}" rx="12" fill="{t["surface"]}"/>',
-         f'<text x="24" y="32" font-family="{FONT}" font-size="16" font-weight="700" fill="{t["text"]}">{len(recs)} bug records by area, and whether einsteinpy already knew</text>']
+         f'<text x="24" y="32" font-family="{FONT}" font-size="16" font-weight="700" fill="{t["text"]}">{len(recs)} bug records by area, and whether sunpy already knew</text>']
     lx = 24
     for i, v in enumerate(order):
         n = sum(r["verdict"] == v for r in recs)
