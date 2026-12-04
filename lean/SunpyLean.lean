@@ -17,6 +17,7 @@ import SunpyLean.Image.Props
 import SunpyLean.Image.Spec
 import SunpyLean.Net.Diff
 import SunpyLean.Net.Range
+import SunpyLean.Map.Perimeter
 import SunpyLean.TimeSeries.Diff
 import SunpyLean.TimeSeries.Props
 import SunpyLean.TimeSeries.Spec
