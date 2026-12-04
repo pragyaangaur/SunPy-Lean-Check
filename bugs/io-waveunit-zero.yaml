@@ -1,0 +1,11 @@
+id: io-waveunit-zero
+title: extract_waveunit gives no unit for WAVEUNIT = 0 unless the comment says "in meters"
+area: IO
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/io/_fits.py:334-348 (extract_waveunit)
+property: SunpyLean.IO.waveunit_zero_none, SunpyLean.IO.waveunit_minus_nine
+summary: >
+  An integer WAVEUNIT is read as the power of ten of a metre (-9 gives nm, -10 angstrom), but the entry for 0 is the parsed comment, which is None unless the comment is exactly "in meters". So WAVEUNIT = 0 with no comment or another comment gives None, and the map falls back to no wavelength unit, although 10**0 m is a metre. A fix is to map 0 to 'm' and use the comment only when WAVEUNIT is absent.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
