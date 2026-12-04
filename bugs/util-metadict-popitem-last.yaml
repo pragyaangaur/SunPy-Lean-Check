@@ -1,0 +1,11 @@
+id: util-metadict-popitem-last
+title: MetaDict.popitem() with no argument raises TypeError
+area: Map
+kind: crash
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/util/metadata.py:175-178 (MetaDict.popitem)
+property: none (Python reproducer only)
+summary: >
+  MetaDict overrides popitem as popitem(self, last) with no default, while OrderedDict.popitem has last=True. So meta.popitem() raises TypeError for a missing argument, and code that treats the map meta as an ordinary mapping breaks. The fix is def popitem(self, last=True).
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
