@@ -1,0 +1,11 @@
+id: net-range-xor-below
+title: Range ^ other grows the range when other lies wholly below it, for a.Time and a.Wavelength too
+area: Net
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/net/attr.py:553-560 (Range.__xor__), inherited by sunpy/net/_attrs.py (Time, Wavelength)
+property: SunpyLean.Net.RangeXor.xor_not_subset, SunpyLean.Net.RangeXor.xorFixed_subset
+summary: >
+  The XOR of two ranges is the part of the left range that is not in the right one. The second piece is built as type(self)(other.max, self.max) with no clamp to self.min, so when other ends before self starts the result starts at other.max and covers the gap and more. Range(20, 30) ^ Range(0, 10) gives [10, 30], a.Wavelength(20, 30 AA) ^ a.Wavelength(0, 10 AA) gives 10 to 30 AA, and a.Time('2020-01-01', '2020-01-10') ^ a.Time('2019-01-01', '2019-01-05') gives a range that starts on 5 January 2019. The fix is max(other.max, self.min) as the lower bound. Lean proves the fixed operator always returns pieces inside self and agrees with the current one whenever the ranges are not disjoint in that order.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
