@@ -1,10 +1,10 @@
 <h1 align="center">SunPy Lean Check</h1>
 
-<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 19 bugs, and none of them had been reported before.</p>
+<p align="center">Parts of sunpy, the Python library for solar physics, copied line by line into the Lean proof assistant, raced against the real library 3.15 million times with floats compared bit for bit, and checked against Mathlib and Physlib. It found 24 bugs, and none of them had been reported before.</p>
 
 <p align="center">
-  <img src="docs/badges/bugs.svg" alt="19 bugs found">
-  <img src="docs/badges/new.svg" alt="19 new upstream">
+  <img src="docs/badges/bugs.svg" alt="24 bugs found">
+  <img src="docs/badges/new.svg" alt="24 new upstream">
   <img src="docs/badges/sunpy.svg" alt="sunpy at commit 7d5fea7">
   <img src="docs/badges/lean.svg" alt="Lean 4.36.0">
   <img src="docs/badges/physlib.svg" alt="Physlib at commit cbd0223">
@@ -64,11 +64,11 @@ For the range from 2016-12-30 to 2017-01-03, sunpy returns `2016-12-31 23:59:60`
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/findings-dark.svg">
-    <img src="docs/images/findings-light.svg" alt="19 bug records by area. Sun 4, Frames 2, Image 3, IO 3, TimeSeries 3, Map 2, Time 2. All 19 are new." width="980">
+    <img src="docs/images/findings-light.svg" alt="24 bug records by area. Map 5, Sun 4, Time 3, Image 3, IO 3, TimeSeries 3, Frames 2, Net 1. All 24 are new." width="980">
   </picture>
 </p>
 
-There are 19 bug records. Seven are medium severity, which here means a crash or a wrong result on input that real data can contain. Twelve are low. Every record has a reproducer that prints `REPRODUCED`, and all 19 do on sunpy at commit `7d5fea7`.
+There are 24 bug records. Nine are medium severity, which here means a crash or a wrong result on input that real data can contain. Fifteen are low. Every record has a reproducer that prints `REPRODUCED`, and all 24 do on sunpy at commit `7d5fea7`.
 
 On 3 and 4 December 2026 each record was searched for in the open and closed issues and pull requests of sunpy. The **Upstream** column gives the result.
 
@@ -87,9 +87,11 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | `affine_transform` crashes on integer images with a finite `missing` value and turns the default NaN fill into 0 | Image | **New** | [record](bugs/image-int-affine-clip-crash.yaml) |
 | `TimeSeries.remove_column` leaves the removed column in the metadata | TimeSeries | **New** | [record](bugs/timeseries-remove-column-meta.yaml) |
 | `header_to_fits` drops a NaN float but raises on infinities and on NumPy `float32` NaN, so `Map.save` fails on such metadata | IO | **New** | [record](bugs/io-header-inf-crash.yaml) |
+| `MetaDict.copy` shares the keycomments dict, so `Map.rotate` deletes the `CROTA2` comment from the map it was called on | Map | **New** | [record](bugs/map-meta-copy-shares-keycomments.yaml) |
+| `Range ^ other` grows the range when `other` lies wholly below it, so `a.Time` and `a.Wavelength` XOR can reach far outside the left range | Net | **New** | [record](bugs/net-range-xor-below.yaml) |
 
 <details>
-<summary><b>Low severity (12 records)</b></summary>
+<summary><b>Low severity (15 records)</b></summary>
 
 | What goes wrong | Area | Upstream | Record |
 | --- | --- | --- | --- |
@@ -105,6 +107,9 @@ On 3 and 4 December 2026 each record was searched for in the open and closed iss
 | `TimeSeriesMetaData` warns that no time range was given when the column names are what is missing | TimeSeries | **New** | [record](bugs/timeseries-meta-warning-text.yaml) |
 | `HV_COMMENT` is longer than eight characters, so `header_to_fits` always drops it and its own branch for it never runs | IO | **New** | [record](bugs/io-hv-comment-dropped.yaml) |
 | `extract_waveunit` gives no unit for `WAVEUNIT = 0` unless the comment says "in meters" | IO | **New** | [record](bugs/io-waveunit-zero.yaml) |
+| `TimeRange.split` builds each boundary by repeated addition, so the last piece ends a few nanoseconds away from the end of the range | Time | **New** | [record](bugs/time-range-split-end.yaml) |
+| `MetaDict.popitem()` with no argument raises `TypeError` because `last` has no default | Map | **New** | [record](bugs/util-metadict-popitem-last.yaml) |
+| `pixelate_coord_path` returns no pixels when both ends of the path are the same point | Map | **New** | [record](bugs/map-pixelate-single-point-empty.yaml) |
 
 </details>
 
@@ -122,6 +127,8 @@ Each area's `Spec.lean` states sunpy's formulas over the real numbers and proves
 - The code's metadata truncation agrees with clipping by `max` and `min` everywhere except the boundary cases in the bug record.
 - `affine_transform` maps its rotation centre onto the image centre for every matrix, and `resample` maps edges onto edges.
 - `header_to_fits` drops every key longer than eight characters whatever its value.
+- With its lower bound clamped to the start of the left range, `Range` XOR always returns pieces inside the left range and agrees with the current code whenever the right range does not end below the left one.
+- The `bresenham=True` path of `pixelate_coord_path` joins its two ends through 8-neighbours with exactly `max(dx, dy) + 1` pixels for every pair of pixels in a 13 by 13 grid.
 
 ## What was modelled
 
@@ -129,15 +136,15 @@ Only the parts of sunpy where a mismatch between the code and its claims is plau
 
 | Area | What it covers | Tests | Proved | Refuted | Bugs |
 | --- | --- | --- | --- | --- | --- |
-| Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates` | 5 | 3 | 2 | 2 |
+| Time | `parse_time` string parsing, `TimeRange` arithmetic, `get_dates`, `split` | 5 | 3 | 2 | 3 |
 | Sun | `differential_rotation`, obliquity, solar right ascension and declination, Carrington rotations, `eclipse_amount`, constants | 5 | 3 | 2 | 4 |
 | Frames | ctype to frame mapping, the observer dispatch of `solar_frame_to_wcs_mapping`, `NorthOffsetFrame`, `GreatArc` | 1 | 5 | 2 | 2 |
-| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths | 3 | 4 | 5 | 2 |
+| Map | `scale`, `rotation_matrix`, `reference_pixel`, metadata of `superpixel`, `resample` and `submap`, pixel paths, `MetaDict` | 3 | 5 | 5 | 5 |
 | Image | resample coordinates, `reshape_image_to_4d_superpixel`, the `affine_transform` shift and order check | 1 | 5 | 3 | 3 |
-| Net | attribute algebra, client walkers, scraper patterns | 4 | 0 | 0 | 0 |
+| Net | attribute algebra, `Range` XOR, client walkers, scraper patterns | 4 | 2 | 1 | 1 |
 | TimeSeries | `TimeSeriesMetaData` append, find, truncate, time range and column removal | 1 | 5 | 1 | 3 |
 | IO | `header_to_fits` key handling, `extract_waveunit`, SRS location parsing | 1 | 1 | 3 | 3 |
-| **Total** | | **21** | **26** | **18** | **19** |
+| **Total** | | **21** | **29** | **19** | **24** |
 
 Each test runs 50,000 cases on each of three seeds, so the 21 tests make 3.15 million cases, and every one agrees with sunpy.
 
