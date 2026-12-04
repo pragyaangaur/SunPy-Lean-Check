@@ -1,0 +1,11 @@
+id: io-srs-number-rollover
+title: read_srs turns regions numbered before the 2002 rollover into 199xx, on sunpy's own test file
+area: IO
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/io/special/srs.py:128-130 (make_table)
+property: none (Python reproducer on sunpy/data/test/SRS/20020624SRS.txt)
+summary: >
+  SRS reports print NOAA region numbers with four digits, and NOAA went from 9999 to 10000 on 14 June 2002. read_srs adds 10000 to every number when the report was issued after 2002-06-15. Regions numbered before the rollover stay on the disk, in the plage list and in the list of returning regions for weeks, so they get 10000 added as well. sunpy's own test file 20020624SRS.txt lists region 9997 and returning regions 9973, 9975 and 9978, and read_srs gives 19997, 19973, 19975 and 19978. The 28 June file gives 19987, 19993 and 19999. A fix is to add 10000 only to numbers below about 5000 for reports issued from 14 June 2002.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
