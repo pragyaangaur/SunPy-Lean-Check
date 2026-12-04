@@ -1,0 +1,11 @@
+id: map-meta-copy-shares-keycomments
+title: MetaDict.copy shares the keycomments dict, so Map.rotate deletes comments from the input map
+area: Map
+kind: wrong-result
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/util/metadata.py:109-113 (MetaDict.copy) and 129-155 (_prune_keycomments), sunpy/map/mapbase.py:1149-1155 (rotate)
+property: none (object aliasing, shown by the Python reproducer)
+summary: >
+  MetaDict.copy is a shallow OrderedDict copy, so the copy and the original hold the same keycomments dict. Deleting or popping a key from the copy calls _prune_keycomments without copy=True, which deletes that key's comment from the shared dict in place. GenericMap.rotate copies the meta and pops CROTA1, CROTA2 and the CD keys, so after amap.rotate(...) the input map still has CROTA2 but has lost its comment. Any code that copies a map's meta and removes keys does the same. A fix is to copy keycomments in MetaDict.copy, or to always prune with copy=True.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026. Related to sunpy#2750 (closed), which added the pruning, and sunpy#4063 (closed), an in-place change in header_to_fits.
