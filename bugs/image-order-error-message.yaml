@@ -1,0 +1,11 @@
+id: image-order-error-message
+title: The error for a disallowed interpolation order says it "is one of the allowed orders"
+area: Image
+kind: message
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/image/transform.py:192-195 (the order check of the registered rotation wrapper)
+property: SunpyLean.Image.order_message_says_not
+summary: >
+  affine_transform(..., order=9) raises ValueError "9 is one of the allowed orders for method 'scipy': {0, 1, 2, 3, 4, 5}". The word "not" is missing, so the message says the opposite of the check. Map.rotate shows the same message.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
