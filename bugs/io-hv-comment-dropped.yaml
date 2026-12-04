@@ -1,0 +1,11 @@
+id: io-hv-comment-dropped
+title: header_to_fits drops HV_COMMENT as "too long", so its own HV_COMMENT branch is dead code
+area: IO
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/io/_fits.py:237-262 (header_to_fits)
+property: SunpyLean.IO.hv_comment_dropped, SunpyLean.IO.long_key_dropped
+summary: >
+  HV_COMMENT (the Helioviewer comment key of JPEG2000 files) is split into lines and meant to be written with add_comment, but the check that drops keys longer than 8 characters comes first and HV_COMMENT has 10. Every HV_COMMENT line is dropped with a warning that the key is too long, and the branch for it can never run. The Lean theorem long_key_dropped proves that any key longer than 8 characters yields no card. A fix is to apply the length check only to keys that are written as keyword cards.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
