@@ -1,0 +1,11 @@
+id: io-genx-dcomplex-single
+title: read_genx stores IDL DCOMPLEX values as complex64 and loses half their precision
+area: IO
+kind: wrong-result
+severity: low
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/io/special/genx.py:222 (struct_to_data, types_dict)
+property: none (Python reproducer with a hand-built genx file)
+summary: >
+  IDL type 9 is DCOMPLEX, two 64-bit floats. struct_to_data reads both doubles with unpack_complex_double but builds the array with dtype np.complex64, so every value is rounded to single precision, an error of about 1e-7 for values near 1. Type 6, the single precision COMPLEX, is given dtype complex, which is complex128, so the two dtypes are swapped. The fix is np.complex128 for type 9 and np.complex64 for type 6.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026. The missing BYTE type in the same table is Known (sunpy#7928, open PR sunpy#8900), and that PR does not touch the complex types.
