@@ -1,0 +1,11 @@
+id: io-header-inf-crash
+title: header_to_fits drops NaN floats but raises for inf, -inf and float32 NaN, so Map.save fails
+area: IO
+kind: crash
+severity: medium
+sunpy_commit: 7d5fea75e0b67ea8579781653115b41ee2ad7852
+source: sunpy/io/_fits.py:254-258 (header_to_fits)
+property: SunpyLean.IO.inf_raises, SunpyLean.IO.f32_nan_raises, SunpyLean.IO.nan_dropped
+summary: >
+  header_to_fits drops a key whose value is a NaN float, with a warning that NaN is not valid in a FITS header. The test is isinstance(v, float) and math.isnan(v), so infinities (also invalid in FITS) and NumPy float32 NaN (not a float subclass) pass it, and astropy's fits.Card raises "Floating point inf values are not allowed in FITS headers". A map whose metadata has exptime = inf cannot be saved with Map.save. A fix is to test numbers.Real values with not math.isfinite(v) and drop them the same way.
+upstream: NEW, no matching sunpy issue or pull request found by search on 4 December 2026.
